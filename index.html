@@ -130,7 +130,7 @@
                 </div>
 
                 <button type="button" id="btn-buka-soal" class="w-full mt-5 bg-blue-600 text-white font-bold py-3.5 rounded-xl hover:bg-blue-700 transition shadow-md">
-                    Masuk & Unduh Paket Soal
+                    Masuk & Lihat Daftar Ujian
                 </button>
 
                 <!-- Progress Bar Animasi -->
@@ -141,6 +141,46 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+<!-- =================================================================== -->
+    <!-- SCREEN 1B: DAFTAR PILIH UJIAN (KHUSUS MODE LOGIN MULTI-UJIAN)       -->
+    <!-- =================================================================== -->
+    <div id="screen-pilih-ujian" class="hidden-screen flex-1 overflow-y-auto p-5 flex flex-col items-center">
+        <div class="w-full max-w-lg space-y-4 pb-16">
+            <!-- Kartu Profil Siswa -->
+            <div class="bg-gradient-to-r from-blue-700 to-indigo-700 text-white p-5 rounded-2xl shadow-md">
+                <div class="flex justify-between items-start gap-2">
+                    <div>
+                        <p id="lbl-selamat-datang" class="text-[11px] uppercase tracking-wider opacity-80 font-bold">Selamat Datang, Peserta Ujian</p>
+                        <h2 id="pilih-nama-siswa" class="text-xl font-black mt-0.5">-</h2>
+                        <p id="pilih-info-siswa" class="text-xs opacity-90 mt-1">-</p>
+                    </div>
+                    <button type="button" id="btn-logout-pilih" onclick="logoutDariPilihUjian()" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-1.5 rounded-lg whitespace-nowrap">
+                        ← Keluar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bar Judul & Refresh -->
+            <div class="flex justify-between items-center">
+                <h3 id="lbl-daftar-ujian-judul" class="font-black text-gray-800 text-base">📋 Daftar Ujian Anda</h3>
+                <button type="button" id="btn-refresh-ujian" onclick="refreshDaftarUjianSiswa()" class="bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                    🔄 Segarkan
+                </button>
+            </div>
+
+            <!-- Progress Unduh Paket Ujian Terpilih -->
+            <div id="box-progress-pilih" class="hidden bg-white p-4 rounded-xl border border-blue-200 shadow-sm">
+                <p id="loading-pilih-teks" class="text-center text-xs font-bold text-blue-700 mb-1.5">Mengunduh &amp; Menyiapkan Paket Soal...</p>
+                <div class="w-full bg-gray-200 h-2.5 rounded-full overflow-hidden">
+                    <div id="bar-progress-pilih" class="bg-blue-600 h-full transition-all duration-300" style="width: 15%;"></div>
+                </div>
+            </div>
+
+            <!-- Wadah Kartu Daftar Ujian -->
+            <div id="list-ujian-siswa" class="space-y-3"></div>
         </div>
     </div>
 
@@ -265,28 +305,32 @@
     </div>
     
     <!-- =================================================================== -->
-    <!-- SCREEN 4: UJIAN SELESAI & BUKTI NILAI EXAM-CBT                      -->
+    <!-- SCREEN 4: UJIAN SELESAI & BUKTI PENGUMPULAN / NILAI EXAM-CBT        -->
     <!-- =================================================================== -->
     <div id="screen-selesai" class="hidden-screen flex-1 overflow-y-auto flex flex-col items-center p-6 bg-white">
-        <div id="receipt-capture-area" class="w-full max-w-md bg-white p-6 rounded-2xl border border-gray-200 shadow-sm text-center my-auto">
-            <h1 id="lbl-ujian-selesai" class="text-2xl sm:text-3xl font-black text-green-600 mb-1">✅ Ujian Selesai!</h1>
-            <p id="lbl-terkirim-info" class="text-xs sm:text-sm text-gray-600 mb-5">Jawaban Anda berhasil dikirim ke server.</p>
+        <div id="receipt-capture-area" class="w-full max-w-md bg-white p-6 rounded-2xl border border-gray-200 shadow-sm text-center my-auto space-y-3">
+            <div>
+                <h1 id="lbl-ujian-selesai" class="text-2xl sm:text-3xl font-black text-green-600 mb-1">✅ Ujian Selesai!</h1>
+                <p id="lbl-terkirim-info" class="text-xs sm:text-sm text-gray-600">Jawaban Anda berhasil dikirim ke server.</p>
+            </div>
 
-            <div id="score-container" class="hidden space-y-3">
-                <div class="border-t border-b py-3 space-y-1">
-                    <p class="text-xs text-gray-500">Nama Siswa:</p>
-                    <p id="res-nama" class="text-xl font-black text-gray-900"></p>
-                    <p id="res-sekolah" class="text-xs font-bold text-gray-600 uppercase"></p>
-                    <p id="res-identitas-lain" class="text-xs text-gray-500"></p>
-                </div>
+            <!-- IDENTITAS & INFO UJIAN (SELALU TAMPIL SEBAGAI BUKTI PENGUMPULAN) -->
+            <div class="border-t border-b py-3 space-y-1">
+                <p id="lbl-res-nama-siswa" class="text-xs text-gray-500">Nama Siswa:</p>
+                <p id="res-nama" class="text-xl font-black text-gray-900"></p>
+                <p id="res-sekolah" class="text-xs font-bold text-gray-600 uppercase"></p>
+                <p id="res-identitas-lain" class="text-xs text-gray-500"></p>
+            </div>
 
-                <div class="space-y-0.5">
-                    <p class="text-xs text-gray-500">Ujian & Mata Pelajaran:</p>
-                    <p id="res-nama-ujian" class="text-base font-bold text-gray-900"></p>
-                    <p id="res-mapel" class="text-base font-bold text-blue-800"></p>
-                    <p id="res-waktu-durasi" class="text-[11px] text-gray-500 pt-1"></p>
-                </div>
+            <div class="space-y-0.5">
+                <p id="lbl-res-ujian-mapel" class="text-xs text-gray-500">Ujian &amp; Mata Pelajaran:</p>
+                <p id="res-nama-ujian" class="text-base font-bold text-gray-900"></p>
+                <p id="res-mapel" class="text-base font-bold text-blue-800"></p>
+                <p id="res-waktu-durasi" class="text-[11px] text-gray-500 pt-1"></p>
+            </div>
 
+            <!-- KOTAK RINCIAN SKOR & NILAI AKHIR (HANYA TAMPIL JIKA DICENTANG GURU) -->
+            <div id="score-container" class="hidden space-y-3 pt-1">
                 <div class="bg-gray-100 p-3 rounded-xl text-xs space-y-1">
                     <p id="res-rincian-bsk" class="font-semibold text-gray-700"></p>
                     <p id="res-skor-mentah" class="font-bold text-blue-800 text-sm"></p>
@@ -298,15 +342,21 @@
                 </div>
             </div>
 
-            <p id="msg-boleh-keluar" class="hidden text-sm text-gray-600 my-8">Anda boleh meninggalkan ruangan ujian.</p>
+            <!-- KOTAK STATUS BUKTI TANPA NILAI (TAMPIL JIKA SKOR DISEMBUNYIKAN) -->
+            <div id="msg-boleh-keluar" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-xs sm:text-sm text-emerald-900 font-semibold leading-relaxed">
+                Status: Jawaban tercatat aman di server. Nilai disimpan oleh Guru — Anda boleh meninggalkan ruangan ujian.
+            </div>
         </div>
 
         <div class="w-full max-w-md mt-4 space-y-2.5 pb-10">
-            <button type="button" id="btn-simpan-skor" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow hidden">
+            <button type="button" id="btn-simpan-skor" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow">
                 💾 Simpan Gambar Bukti Nilai
             </button>
-            <button type="button" onclick="location.reload()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl shadow">
-                Logout & Keluar Aplikasi
+            <button type="button" id="btn-kembali-daftar-ujian" onclick="kembaliKeDaftarUjian()" class="hidden w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow">
+                📋 Kembali ke Daftar Ujian
+            </button>
+            <button type="button" id="btn-logout-selesai" onclick="location.reload()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl shadow">
+                Logout &amp; Keluar Aplikasi
             </button>
         </div>
     </div>
@@ -375,6 +425,9 @@
         let selectedUnduhTab = 0; // 0 = Login Peserta, 1 = Sinkron (Cloud), 2 = Manual File/Link
         let isLoginMode = false;
         let idPesertaLogin = '';
+		let loggedInSiswa = null;
+        let loggedInCreds = { username: '', password: '' };
+        let daftarUjianSiswa = [];
         let brightnessLevel = 1.0;
         let cbtTextScale = 1.0;
         let isWacanaCollapsed = false;
@@ -405,26 +458,15 @@
         async function updateStatusPesertaServer(idPeserta, statusBaru) {
             if (!idPeserta) return;
             try {
-                const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/update_status_peserta`, {
+                await fetch(`${SUPABASE_URL}/rest/v1/rpc/update_status_peserta_ujian`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'apikey': SUPABASE_KEY,
                         'Authorization': `Bearer ${SUPABASE_KEY}`
                     },
-                    body: JSON.stringify({ p_id: String(idPeserta), p_status: statusBaru })
+                    body: JSON.stringify({ p_peserta_id: String(idPeserta), p_status: statusBaru })
                 });
-                if (!res.ok) {
-                    await fetch(`${SUPABASE_URL}/rest/v1/peserta_ujian?id=eq.${encodeURIComponent(idPeserta)}`, {
-                        method: 'PATCH',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'apikey': SUPABASE_KEY,
-                            'Authorization': `Bearer ${SUPABASE_KEY}`
-                        },
-                        body: JSON.stringify({ status_mengerjakan: statusBaru })
-                    });
-                }
             } catch (_) {}
         }
 
@@ -465,34 +507,77 @@
         function toggleLanguage() {
             isEn = !isEn;
             document.getElementById('btn-lang-toggle').innerText = isEn ? '🇬🇧 EN' : '🇮🇩 ID';
+            document.getElementById('txt-ukuran-teks').innerText = isEn ? '🔍 Text Size:' : '🔍 Ukuran Teks:';
+
+            // Screen 1: Login / Sinkron / Manual
             document.getElementById('title-app').innerText = isEn ? 'EXAM-CBT APP' : 'APLIKASI EXAM-CBT';
-            document.getElementById('tab-login-peserta').innerText = isEn ? '🔑 Login' : '🔑 Login';
+            document.getElementById('tab-login-peserta').innerText = '🔑 Login';
             document.getElementById('tab-sync-cloud').innerText = isEn ? '☁️ Sync Code' : '☁️ Sinkron';
-            document.getElementById('tab-manual-file').innerText = isEn ? '📂 Manual' : '📂 Manual';
+            document.getElementById('tab-manual-file').innerText = '📂 Manual';
             document.getElementById('lbl-login-title').innerText = isEn ? 'Student Account Login' : 'Login Akun Peserta Ujian';
             document.getElementById('lbl-login-sub').innerText = isEn ? 'Use Username & Password from your Teacher' : 'Gunakan Username & Password dari Kartu Login Guru';
             document.getElementById('login-username').placeholder = isEn ? 'Username / Student ID (NIS)' : 'Username / NIS';
             document.getElementById('lbl-ambil-file').innerText = isEn ? 'Load Exam File (.enc)' : 'Ambil File Soal (.enc)';
+            document.getElementById('lbl-atau').innerText = isEn ? 'OR' : 'ATAU';
             document.getElementById('lbl-token-title').innerText = isEn ? 'Enter Exam Sync Code' : 'Kode Sinkronisasi Soal';
             document.getElementById('token-input').placeholder = isEn ? 'Enter Exam Sync Code from Teacher' : 'Ketik Kode Sinkronisasi Soal dari Guru';
+            document.getElementById('loading-unduh').innerText = isEn ? 'Downloading & Preparing Exam Package...' : 'Mengunduh & Menyiapkan Paket Soal...';
             document.getElementById('btn-buka-soal').innerText = (selectedUnduhTab === 0)
-                ? (isEn ? 'Login & Download Exam' : 'Masuk & Unduh Paket Soal')
+                ? (isEn ? 'Login & View Exam List' : 'Masuk & Lihat Daftar Ujian')
                 : (isEn ? 'Sync & Download Exam' : 'Sinkronisasi & Unduh Paket Soal');
+
+            // Screen 1B: Daftar Pilih Ujian
+            document.getElementById('lbl-selamat-datang').innerText = isEn ? 'Welcome, Exam Participant' : 'Selamat Datang, Peserta Ujian';
+            document.getElementById('btn-logout-pilih').innerText = isEn ? '← Logout' : '← Keluar';
+            document.getElementById('lbl-daftar-ujian-judul').innerText = isEn ? '📋 Your Exam List' : '📋 Daftar Ujian Anda';
+            document.getElementById('btn-refresh-ujian').innerText = isEn ? '🔄 Refresh' : '🔄 Segarkan';
+            document.getElementById('loading-pilih-teks').innerText = isEn ? 'Downloading & Preparing Exam Package...' : 'Mengunduh & Menyiapkan Paket Soal...';
+
+            // Screen 2: Identitas & Token Ujian
             document.getElementById('btn-batal-sinkron').innerText = isLoginMode
-                ? (isEn ? '← Logout / Switch Account' : '← Ganti Akun / Keluar')
+                ? (isEn ? '← Back to Exam List' : '← Kembali ke Daftar Ujian')
                 : (isEn ? '← Cancel & Re-sync' : '← Batal & Sinkron Ulang');
             document.getElementById('lbl-info-paket').innerText = isEn ? 'Exam Package Ready' : 'Informasi Paket Ujian (Siap)';
+            document.getElementById('lbl-info-ujian').innerText = isEn ? 'Exam Name:' : 'Nama Ujian:';
+            document.getElementById('lbl-info-mapel').innerText = isEn ? 'Subject:' : 'Mata Pelajaran:';
+            document.getElementById('lbl-info-jadwal').innerText = isEn ? 'Schedule:' : 'Jadwal Ujian:';
+            document.getElementById('lbl-info-waktu').innerText = isEn ? 'Duration:' : 'Waktu:';
+            document.getElementById('lbl-menit').innerText = isEn ? 'Minutes' : 'Menit';
             document.getElementById('lbl-isi-identitas').innerText = isLoginMode
                 ? (isEn ? 'Student Identity' : 'Identitas Peserta')
                 : (isEn ? 'Fill in Your Identity' : 'Isi Identitas Anda');
             document.getElementById('badge-verified-login').innerText = isEn ? '🔒 Verified by Server' : '🔒 Terverifikasi Server';
             document.getElementById('nama-input').placeholder = isEn ? 'Full Name (Required)' : 'Nama Lengkap (Wajib)';
             document.getElementById('sekolah-input').placeholder = isEn ? 'School Origin (Optional)' : 'Asal Sekolah (Opsional)';
+            document.getElementById('kelas-input').placeholder = isEn ? 'Class' : 'Kelas';
+            document.getElementById('ruang-input').placeholder = isEn ? 'Room' : 'Ruang';
+            document.getElementById('noujian-input').placeholder = isEn ? 'Participant No.' : 'No. Peserta';
+            document.getElementById('lbl-countdown-title').innerText = isEn ? 'Exam Starts In:' : 'Jadwal Ujian Dimulai Dalam:';
             document.getElementById('lbl-tunggu-pin').innerText = isEn
                 ? "Wait for proctor's instruction for Exam Token"
                 : "Tunggu aba-aba pengawas untuk Token Ujian (Mulai Ujian)";
             document.getElementById('pin-input').placeholder = isEn ? 'Exam Token (Unlock Exam)' : 'Token Ujian (Buka Soal)';
             document.getElementById('btn-mulai').innerText = isEn ? 'Unlock & Start Exam Now' : 'Buka Gembok & Mulai Ujian';
+
+            // Screen 4: Ujian Selesai & Bukti
+            document.getElementById('lbl-ujian-selesai').innerText = isEn ? '✅ Exam Completed!' : '✅ Ujian Selesai!';
+            document.getElementById('lbl-terkirim-info').innerText = isEn ? 'Your answers have been submitted to the server.' : 'Jawaban Anda berhasil dikirim ke server.';
+            document.getElementById('lbl-res-nama-siswa').innerText = isEn ? 'Student Name:' : 'Nama Siswa:';
+            document.getElementById('lbl-res-ujian-mapel').innerText = isEn ? 'Exam & Subject:' : 'Ujian & Mata Pelajaran:';
+            document.getElementById('lbl-nilai-akhir').innerText = isEn ? 'FINAL SCORE' : 'NILAI AKHIR';
+            document.getElementById('msg-boleh-keluar').innerText = isEn
+                ? 'Status: Answers safely recorded on the server. Score is hidden by the Teacher — you may leave the exam room.'
+                : 'Status: Jawaban tercatat aman di server. Nilai disimpan oleh Guru — Anda boleh meninggalkan ruangan ujian.';
+            document.getElementById('btn-simpan-skor').innerText = appData.tampilkan_skor
+                ? (isEn ? '💾 Save Score Receipt Image' : '💾 Simpan Gambar Bukti Nilai')
+                : (isEn ? '💾 Save Submission Receipt Image' : '💾 Simpan Gambar Bukti Ujian');
+            document.getElementById('btn-kembali-daftar-ujian').innerText = isEn ? '📋 Back to Exam List' : '📋 Kembali ke Daftar Ujian';
+            document.getElementById('btn-logout-selesai').innerText = isEn ? 'Logout & Exit App' : 'Logout & Keluar Aplikasi';
+
+            // Render ulang kartu daftar ujian agar badge & tombol langsung berganti bahasa
+            if (isLoginMode && loggedInSiswa) {
+                renderDaftarUjianSiswa();
+            }
         }
 
         function switchUnduhTab(tabIdx) {
@@ -509,11 +594,11 @@
             document.getElementById('box-token-mode').classList.toggle('hidden', tabIdx === 0);
 
             document.getElementById('btn-buka-soal').innerText = (tabIdx === 0)
-                ? (isEn ? 'Login & Download Exam' : 'Masuk & Unduh Paket Soal')
+                ? (isEn ? 'Login & View Exam List' : 'Masuk & Lihat Daftar Ujian')
                 : (isEn ? 'Sync & Download Exam' : 'Sinkronisasi & Unduh Paket Soal');
         }
 
-        function aturKunciFormIdentitas(locked, dataPeserta = null) {
+        function aturKunciFormIdentitas(locked, dataSiswa = null) {
             const namaEl = document.getElementById('nama-input');
             const nisEl = document.getElementById('nis-input');
             const sekolahEl = document.getElementById('sekolah-input');
@@ -523,16 +608,16 @@
             const noUjianEl = document.getElementById('noujian-input');
             const badgeVerif = document.getElementById('badge-verified-login');
 
-            if (locked && dataPeserta) {
+            if (locked && dataSiswa) {
                 const bersihkan = (v) => (v && String(v) !== 'null') ? String(v).trim() : '';
-                namaEl.value = bersihkan(dataPeserta.nama_siswa);
-                nisEl.value = bersihkan(dataPeserta.nis);
-                sekolahEl.value = bersihkan(dataPeserta.asal_sekolah);
-                kelasEl.value = bersihkan(dataPeserta.kelas);
-                ruangEl.value = bersihkan(dataPeserta.ruang);
-                noUjianEl.value = bersihkan(dataPeserta.no_ujian);
+                namaEl.value = bersihkan(dataSiswa.nama || dataSiswa.nama_siswa);
+                nisEl.value = bersihkan(dataSiswa.nis);
+                sekolahEl.value = bersihkan(dataSiswa.instansi || dataSiswa.asal_sekolah);
+                kelasEl.value = bersihkan(dataSiswa.kelas);
+                ruangEl.value = bersihkan(dataSiswa.ruang);
+                noUjianEl.value = bersihkan(dataSiswa.no_peserta || dataSiswa.no_ujian);
 
-                const valAbsen = bersihkan(dataPeserta.no_absen);
+                const valAbsen = bersihkan(dataSiswa.no_absen);
                 if (valAbsen) {
                     let optExists = Array.from(absenEl.options).some(o => o.value === valAbsen);
                     if (!optExists) {
@@ -549,7 +634,7 @@
                 nisEl.classList.toggle('hidden', !nisEl.value);
                 badgeVerif.classList.remove('hidden');
                 document.getElementById('lbl-isi-identitas').innerText = isEn ? 'Student Identity' : 'Identitas Peserta';
-                document.getElementById('btn-batal-sinkron').innerText = isEn ? '← Logout / Switch Account' : '← Ganti Akun / Keluar';
+                document.getElementById('btn-batal-sinkron').innerText = isEn ? '← Back to Exam List' : '← Kembali ke Daftar Ujian';
             } else {
                 namaEl.value = '';
                 nisEl.value = '';
@@ -566,22 +651,16 @@
 
             [namaEl, sekolahEl, kelasEl, ruangEl, noUjianEl].forEach(el => {
                 el.readOnly = locked;
-                if (locked) {
-                    el.classList.add('bg-gray-100', 'text-gray-700');
-                } else {
-                    el.classList.remove('bg-gray-100', 'text-gray-700');
-                }
+                el.classList.toggle('bg-gray-100', locked);
+                el.classList.toggle('text-gray-700', locked);
             });
             absenEl.disabled = locked;
-            if (locked) {
-                absenEl.classList.add('bg-gray-100', 'text-gray-700');
-            } else {
-                absenEl.classList.remove('bg-gray-100', 'text-gray-700');
-            }
+            absenEl.classList.toggle('bg-gray-100', locked);
+            absenEl.classList.toggle('text-gray-700', locked);
         }
 
         function showScreen(id) {
-            ['screen-unduh', 'screen-identitas', 'screen-ujian', 'screen-selesai'].forEach(s => {
+            ['screen-unduh', 'screen-pilih-ujian', 'screen-identitas', 'screen-ujian', 'screen-selesai'].forEach(s => {
                 document.getElementById(s).classList.add('hidden-screen');
             });
             document.getElementById(id).classList.remove('hidden-screen');
@@ -595,8 +674,23 @@
 
         function batalDanSinkronUlang() {
             if (countdownJadwalInterval) clearInterval(countdownJadwalInterval);
+            document.getElementById('pin-input').value = '';
+            if (isLoginMode && loggedInSiswa) {
+                showScreen('screen-pilih-ujian');
+                return;
+            }
             isLoginMode = false;
             idPesertaLogin = '';
+            aturKunciFormIdentitas(false);
+            showScreen('screen-unduh');
+        }
+
+        function logoutDariPilihUjian() {
+            isLoginMode = false;
+            idPesertaLogin = '';
+            loggedInSiswa = null;
+            loggedInCreds = { username: '', password: '' };
+            daftarUjianSiswa = [];
             aturKunciFormIdentitas(false);
             showScreen('screen-unduh');
         }
@@ -771,7 +865,7 @@
             const barFill = document.getElementById('bar-progress-fill');
             const btnBuka = document.getElementById('btn-buka-soal');
 
-            // CABANG 1: TAB 0 (MODE LOGIN PESERTA)
+            // CABANG 1: TAB 0 (MODE LOGIN MULTI-UJIAN VIA RPC AMAN)
             if (selectedUnduhTab === 0) {
                 const usernameInput = document.getElementById('login-username').value.trim();
                 const passwordInput = document.getElementById('login-password').value.trim();
@@ -781,75 +875,27 @@
                 }
 
                 boxProg.classList.remove('hidden');
-                barFill.style.width = '20%';
+                barFill.style.width = '35%';
                 btnBuka.disabled = true;
 
                 try {
-                    const resPeserta = await fetch(`${SUPABASE_URL}/rest/v1/peserta_ujian?select=*&username=eq.${encodeURIComponent(usernameInput)}&password=eq.${encodeURIComponent(passwordInput)}&order=created_at.desc`, {
-                        headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
-                    });
-                    if (!resPeserta.ok) throw new Error(isEn ? "Server connection error." : "Gangguan koneksi ke server.");
-                    const arrPeserta = await resPeserta.json();
-                    if (!arrPeserta.length) {
-                        throw new Error(isEn ? "Invalid Username or Password!" : "Username atau Password tidak ditemukan / salah!");
-                    }
-
-                    barFill.style.width = '45%';
-                    let pesertaTerpilih = null;
-                    let ujianTerpilih = null;
-                    let pesanTolak = isEn ? "Exam data not found for this account." : "Data ujian untuk akun ini tidak ditemukan.";
-
-                    for (const pObj of arrPeserta) {
-                        if (!pObj.id_ujian) continue;
-                        const resUjian = await fetch(`${SUPABASE_URL}/rest/v1/daftar_ujian?select=id,token,link_soal,is_active&id=eq.${encodeURIComponent(pObj.id_ujian)}`, {
-                            headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
-                        });
-                        if (resUjian.ok) {
-                            const arrUjian = await resUjian.json();
-                            if (arrUjian.length > 0) {
-                                const uObj = arrUjian[0];
-                                if (uObj.is_active === false) {
-                                    pesanTolak = isEn ? "Exam is currently closed by the Teacher!" : "Ujian untuk akun ini sedang ditutup oleh Guru!";
-                                    continue;
-                                }
-                                if (String(pObj.status_mengerjakan || '').toLowerCase() === 'selesai') {
-                                    throw new Error(isEn ? "You have already finished and submitted this exam!" : "Akun Anda tercatat SUDAH SELESAI mengerjakan ujian ini!");
-                                }
-                                if (!uObj.link_soal) {
-                                    throw new Error(isEn ? "Teacher has not linked the exam file (.enc) yet." : "Guru belum menautkan link file soal (.enc) pada ujian ini.");
-                                }
-                                pesertaTerpilih = pObj;
-                                ujianTerpilih = uObj;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (!pesertaTerpilih || !ujianTerpilih) {
-                        throw new Error(pesanTolak);
-                    }
-
-                    barFill.style.width = '75%';
-                    const rawArrayBuffer = await downloadBufferFromGDrive(ujianTerpilih.link_soal);
-                    barFill.style.width = '90%';
-
-                    const tokenServer = String(ujianTerpilih.token || '').trim().toUpperCase();
-                    await ekstrakDanDekripsiTahap1(rawArrayBuffer, tokenServer);
-
+                    const hasil = await fetchLoginMultiUjian(usernameInput, passwordInput);
+                    loggedInSiswa = hasil.siswa;
+                    loggedInCreds = { username: usernameInput, password: passwordInput };
+                    daftarUjianSiswa = hasil.daftar_ujian || [];
                     isLoginMode = true;
-                    idPesertaLogin = pesertaTerpilih.id || '';
-                    aturKunciFormIdentitas(true, pesertaTerpilih);
 
                     barFill.style.width = '100%';
+                    renderDaftarUjianSiswa();
                     setTimeout(() => {
                         boxProg.classList.add('hidden');
                         btnBuka.disabled = false;
-                        showScreen('screen-identitas');
-                    }, 250);
+                        showScreen('screen-pilih-ujian');
+                    }, 200);
                 } catch (err) {
                     boxProg.classList.add('hidden');
                     btnBuka.disabled = false;
-                    alert(err.message || "Gagal masuk ke ujian.");
+                    alert(err.message || (isEn ? "Login failed." : "Gagal masuk ke ujian."));
                 }
                 return;
             }
@@ -913,6 +959,154 @@
                 alert(err.message || "Gagal membuka paket soal.");
             }
         });
+
+async function fetchLoginMultiUjian(username, password) {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/login_siswa_multi_ujian`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'apikey': SUPABASE_KEY,
+                    'Authorization': `Bearer ${SUPABASE_KEY}`
+                },
+                body: JSON.stringify({ p_username: username, p_password: password })
+            });
+            if (!res.ok) throw new Error(isEn ? "Server connection error." : "Gangguan koneksi ke server.");
+            const data = await res.json();
+            if (!data || !data.success) {
+                throw new Error(isEn ? "Invalid Username or Password!" : (data?.message || "Username atau Password salah!"));
+            }
+            return data;
+        }
+
+        function renderDaftarUjianSiswa() {
+            if (!loggedInSiswa) return;
+            document.getElementById('pilih-nama-siswa').innerText = loggedInSiswa.nama || '-';
+            const infoParts = [];
+            if (loggedInSiswa.kelas) infoParts.push(`Kelas ${loggedInSiswa.kelas}`);
+            if (loggedInSiswa.instansi) infoParts.push(loggedInSiswa.instansi);
+            if (loggedInSiswa.nis) infoParts.push(`NIS: ${loggedInSiswa.nis}`);
+            document.getElementById('pilih-info-siswa').innerText = infoParts.join(' • ') || loggedInSiswa.username;
+
+            const wadah = document.getElementById('list-ujian-siswa');
+            if (!daftarUjianSiswa.length) {
+                wadah.innerHTML = `
+                    <div class="bg-white border-2 border-dashed border-gray-300 rounded-2xl p-8 text-center text-gray-500 text-sm">
+                        ${isEn ? 'No exams have been assigned to your account yet.' : 'Belum ada jadwal ujian yang ditugaskan ke akun Anda.'}
+                    </div>`;
+                return;
+            }
+
+            wadah.innerHTML = daftarUjianSiswa.map((u, idx) => {
+                const isSelesai = String(u.status_mengerjakan || '').toLowerCase() === 'selesai';
+                const isSedang = String(u.status_mengerjakan || '').toLowerCase() === 'sedang ujian';
+                const isLewatBatas = u.batas_waktu && !isNaN(new Date(u.batas_waktu).getTime()) && (new Date() > new Date(u.batas_waktu));
+                const bisaDikerjakan = !isSelesai && u.is_active && !isLewatBatas && Boolean(u.link_soal);
+
+                let statusBadge = '';
+                let teksTombol = isEn ? 'Select & Download ➔' : 'Pilih & Unduh Soal ➔';
+                if (isSelesai) {
+                    statusBadge = `<span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-green-100 text-green-800 border border-green-300">✅ ${isEn ? 'Completed' : 'Sudah Selesai'}</span>`;
+                    teksTombol = isEn ? 'Completed (Locked)' : 'Selesai (Terkunci)';
+                } else if (!u.is_active) {
+                    statusBadge = `<span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-300">🔒 ${isEn ? 'Closed' : 'Ditutup Guru'}</span>`;
+                    teksTombol = isEn ? 'Closed by Teacher' : 'Ditutup Guru';
+                } else if (isLewatBatas) {
+                    statusBadge = `<span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-300">⏰ ${isEn ? 'Expired' : 'Waktu Habis'}</span>`;
+                    teksTombol = isEn ? 'Time Limit Ended' : 'Batas Waktu Berakhir';
+                } else if (!u.link_soal) {
+                    statusBadge = `<span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-300">⚠️ ${isEn ? 'Not Ready' : 'Soal Belum Siap'}</span>`;
+                    teksTombol = isEn ? 'Exam File Pending' : 'Link Soal Belum Ditautkan';
+                } else if (isSedang) {
+                    statusBadge = `<span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">⏳ ${isEn ? 'In Progress' : 'Sedang Ujian'}</span>`;
+                    teksTombol = isEn ? 'Continue Exam ➔' : 'Lanjutkan Ujian ➔';
+                } else {
+                    statusBadge = `<span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-300">🟢 ${isEn ? 'Ready' : 'Siap Dikerjakan'}</span>`;
+                }
+
+                const badgeMode = (u.mode_ujian === 'CBT')
+                    ? '<span class="text-[10px] font-black px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">💻 NATIVE CBT</span>'
+                    : '<span class="text-[10px] font-black px-2 py-0.5 rounded bg-sky-100 text-sky-800">📄 MODE PDF</span>';
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border-2 ${bisaDikerjakan ? 'border-blue-200 hover:border-blue-500' : 'border-gray-200 opacity-80'} transition">
+                        <div class="flex justify-between items-start gap-2 mb-2">
+                            <div class="flex flex-wrap items-center gap-1.5">${badgeMode}${statusBadge}</div>
+                            <span class="text-[11px] font-bold text-gray-400">${u.tanggal || '-'}</span>
+                        </div>
+                        <h4 class="font-black text-base text-gray-900">${u.nama_ujian || 'Ujian'}</h4>
+                        <p class="text-xs font-semibold text-blue-700 mb-3">${isEn ? 'Subject' : 'Mapel'}: ${u.mapel || '-'}</p>
+                        <button type="button" ${bisaDikerjakan ? `onclick="pilihUjianDariDaftar(${idx})"` : 'disabled'}
+                            class="w-full py-2.5 rounded-xl font-bold text-xs transition ${bisaDikerjakan ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm cursor-pointer' : 'bg-gray-200 text-gray-500 cursor-not-allowed'}">
+                            ${teksTombol}
+                        </button>
+                    </div>`;
+            }).join('');
+        }
+
+        async function refreshDaftarUjianSiswa() {
+            if (!loggedInCreds.username || !loggedInCreds.password) return;
+            const btn = document.getElementById('btn-refresh-ujian');
+            btn.disabled = true;
+            btn.innerText = '⏳...';
+            try {
+                const hasil = await fetchLoginMultiUjian(loggedInCreds.username, loggedInCreds.password);
+                loggedInSiswa = hasil.siswa;
+                daftarUjianSiswa = hasil.daftar_ujian || [];
+                renderDaftarUjianSiswa();
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = isEn ? '🔄 Refresh' : '🔄 Segarkan';
+            }
+        }
+
+        async function pilihUjianDariDaftar(idx) {
+            const u = daftarUjianSiswa[idx];
+            if (!u || !u.link_soal) return;
+
+            const boxProg = document.getElementById('box-progress-pilih');
+            const barFill = document.getElementById('bar-progress-pilih');
+            boxProg.classList.remove('hidden');
+            barFill.style.width = '25%';
+
+            try {
+                const rawArrayBuffer = await downloadBufferFromGDrive(u.link_soal);
+                barFill.style.width = '75%';
+                const tokenServer = String(u.token || '').trim().toUpperCase();
+                await ekstrakDanDekripsiTahap1(rawArrayBuffer, tokenServer);
+
+                idPesertaLogin = u.peserta_id || '';
+                document.getElementById('pin-input').value = '';
+                aturKunciFormIdentitas(true, loggedInSiswa);
+
+                barFill.style.width = '100%';
+                setTimeout(() => {
+                    boxProg.classList.add('hidden');
+                    showScreen('screen-identitas');
+                }, 200);
+            } catch (err) {
+                boxProg.classList.add('hidden');
+                alert(err.message || (isEn ? "Failed to download exam package." : "Gagal mengunduh paket soal."));
+            }
+        }
+
+        async function kembaliKeDaftarUjian() {
+            pelanggaranCount = 0;
+            isSubmitting = false;
+            isUjianActive = false;
+            manualPdfOffset = 0;
+            activeJodohPdfNum = null;
+            isWacanaCollapsed = false;
+            soalList = [];
+            pdfDoc = null;
+            document.getElementById('score-container').classList.add('hidden');
+            document.getElementById('btn-simpan-skor').classList.add('hidden');
+            document.getElementById('msg-boleh-keluar').classList.add('hidden');
+            document.getElementById('pin-input').value = '';
+            showScreen('screen-pilih-ujian');
+            await refreshDaftarUjianSiswa();
+        }
 
         function mulaiCountdownJadwal(tglStr) {
             if (countdownJadwalInterval) clearInterval(countdownJadwalInterval);
@@ -1914,45 +2108,64 @@
                 clearInterval(timerInterval);
                 soalList.forEach(s => localStorage.removeItem(`examcbt_${studentData.token}_${studentData.nama}_${s.id_asli}`));
 
+               // 1. Selalu isi identitas & metadata pengumpulan sebagai bukti resmi siswa
+                document.getElementById('res-nama').innerText = studentData.nama;
+                document.getElementById('res-sekolah').innerText = studentData.sekolah || '';
+
+                const infoArr = [];
+                if (studentData.kelas) infoArr.push(`${isEn ? 'Class' : 'Kelas'}: ${studentData.kelas}`);
+                if (studentData.absen) infoArr.push(`${isEn ? 'No.' : 'Absen'}: ${studentData.absen}`);
+                if (studentData.ruang) infoArr.push(`${isEn ? 'Room' : 'Ruang'}: ${studentData.ruang}`);
+                if (studentData.noUjian) infoArr.push(`${isEn ? 'ID' : 'Peserta'}: ${studentData.noUjian}`);
+                document.getElementById('res-identitas-lain').innerText = infoArr.join(' | ');
+
+                document.getElementById('res-nama-ujian').innerText = appData.nama_ujian || 'Ujian CBT';
+                document.getElementById('res-mapel').innerText = appData.mapel || '-';
+
+                const mnt = Math.floor(durasiDetik / 60);
+                const dtk = durasiDetik % 60;
+                const waktuSkrg = new Date().toLocaleString(isEn ? 'en-GB' : 'id-ID');
+                document.getElementById('res-waktu-durasi').innerText = isEn
+                    ? `Submitted: ${waktuSkrg} | Duration: ${mnt}m ${dtk}s`
+                    : `Waktu Kumpul: ${waktuSkrg} | Durasi: ${mnt}m ${dtk}s`;
+
+                // 2. Tombol simpan gambar selalu tampil (teks menyesuaikan mode skor)
+                const btnSimpan = document.getElementById('btn-simpan-skor');
+                btnSimpan.classList.remove('hidden');
+
                 if (appData.tampilkan_skor) {
                     document.getElementById('score-container').classList.remove('hidden');
-                    document.getElementById('btn-simpan-skor').classList.remove('hidden');
-                    document.getElementById('res-nama').innerText = studentData.nama;
-                    document.getElementById('res-sekolah').innerText = studentData.sekolah || '';
-
-                    const infoArr = [];
-                    if (studentData.kelas) infoArr.push(`Kelas: ${studentData.kelas}`);
-                    if (studentData.absen) infoArr.push(`Absen: ${studentData.absen}`);
-                    if (studentData.ruang) infoArr.push(`Ruang: ${studentData.ruang}`);
-                    if (studentData.noUjian) infoArr.push(`Peserta: ${studentData.noUjian}`);
-                    document.getElementById('res-identitas-lain').innerText = infoArr.join(' | ');
-
-                    document.getElementById('res-nama-ujian').innerText = appData.nama_ujian || 'Ujian CBT';
-                    document.getElementById('res-mapel').innerText = appData.mapel || '-';
-
-                    const mnt = Math.floor(durasiDetik / 60);
-                    const dtk = durasiDetik % 60;
-                    const waktuSkrg = new Date().toLocaleString('id-ID');
-                    document.getElementById('res-waktu-durasi').innerText = `Waktu Kumpul: ${waktuSkrg} | Durasi: ${mnt}m ${dtk}s`;
-                    document.getElementById('res-rincian-bsk').innerText = `Benar: ${jmlBenar}  |  Salah: ${jmlSalah}  |  Tidak Dijawab: ${jmlKosong}`;
-                    document.getElementById('res-skor-mentah').innerText = `Skor Total: ${poinDidapatRapi} / ${totalMaxBobot}`;
+                    document.getElementById('msg-boleh-keluar').classList.add('hidden');
+                    document.getElementById('res-rincian-bsk').innerText = isEn
+                        ? `Correct: ${jmlBenar}  |  Wrong: ${jmlSalah}  |  Unanswered: ${jmlKosong}`
+                        : `Benar: ${jmlBenar}  |  Salah: ${jmlSalah}  |  Tidak Dijawab: ${jmlKosong}`;
+                    document.getElementById('res-skor-mentah').innerText = isEn
+                        ? `Total Points: ${poinDidapatRapi} / ${totalMaxBobot}`
+                        : `Skor Total: ${poinDidapatRapi} / ${totalMaxBobot}`;
                     document.getElementById('final-score').innerText = nilaiAkhir;
+                    btnSimpan.innerText = isEn ? '💾 Save Score Receipt Image' : '💾 Simpan Gambar Bukti Nilai';
                 } else {
+                    document.getElementById('score-container').classList.add('hidden');
                     document.getElementById('msg-boleh-keluar').classList.remove('hidden');
+                    btnSimpan.innerText = isEn ? '💾 Save Submission Receipt Image' : '💾 Simpan Gambar Bukti Ujian';
                 }
 
+                document.getElementById('btn-kembali-daftar-ujian').classList.toggle('hidden', !(isLoginMode && loggedInSiswa));
                 showScreen('screen-selesai');
                 if (document.exitFullscreen) document.exitFullscreen().catch(()=>{});
             } else {
                 isSubmitting = false;
-                alert("Koneksi Gagal/Timeout! Sinyal putus atau Server penuh.\nSilakan pastikan koneksi internet stabil, lalu klik Kumpulkan lagi.");
+                alert(isEn
+                    ? "Connection Failed/Timeout! Please check your internet connection and click Submit again."
+                    : "Koneksi Gagal/Timeout! Sinyal putus atau Server penuh.\nSilakan pastikan koneksi internet stabil, lalu klik Kumpulkan lagi.");
             }
         }
 
         document.getElementById('btn-simpan-skor').onclick = () => {
             html2canvas(document.getElementById('receipt-capture-area')).then(canvas => {
                 const link = document.createElement('a');
-                link.download = `Bukti_Nilai_ExamCBT_${studentData.nama.replace(/\s+/g, '_')}.png`;
+                const prefixFile = appData.tampilkan_skor ? 'Bukti_Nilai_ExamCBT_' : 'Bukti_Ujian_ExamCBT_';
+                link.download = `${prefixFile}${studentData.nama.replace(/\s+/g, '_')}.png`;
                 link.href = canvas.toDataURL('image/png');
                 link.click();
             });
