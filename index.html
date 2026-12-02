@@ -2164,8 +2164,11 @@ async function fetchLoginMultiUjian(username, password) {
         document.getElementById('btn-simpan-skor').onclick = () => {
             html2canvas(document.getElementById('receipt-capture-area')).then(canvas => {
                 const link = document.createElement('a');
-                const prefixFile = appData.tampilkan_skor ? 'Bukti_Nilai_ExamCBT_' : 'Bukti_Ujian_ExamCBT_';
-                link.download = `${prefixFile}${studentData.nama.replace(/\s+/g, '_')}.png`;
+                const prefixFile = isEn
+                    ? (appData.tampilkan_skor ? 'Exam_Score_Receipt_ExamCBT_' : 'Exam_Submission_Receipt_ExamCBT_')
+                    : (appData.tampilkan_skor ? 'Bukti_Nilai_ExamCBT_' : 'Bukti_Ujian_ExamCBT_');
+                const safeName = (studentData.nama || 'Student').trim().replace(/[^a-zA-Z0-9_-]+/g, '_');
+                link.download = `${prefixFile}${safeName}.png`;
                 link.href = canvas.toDataURL('image/png');
                 link.click();
             });
