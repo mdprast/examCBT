@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
     <title>Exam-CBT Web - Aplikasi Ujian Siswa</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -32,7 +32,7 @@
         }
     </style>
 </head>
-<body class="text-gray-800 antialiased select-none flex flex-col min-h-screen h-screen overflow-hidden">
+<body class="text-gray-800 antialiased select-none flex flex-col h-[100dvh] overflow-hidden">
 
     <!-- OVERLAY KECERAHAN LAYAR (BRIGHTNESS FILTER) -->
     <div id="brightness-overlay" class="pointer-events-none fixed inset-0 bg-black z-[200] transition-opacity duration-150" style="opacity: 0;"></div>
@@ -307,7 +307,7 @@
 	<!-- =================================================================== -->
     <!-- SCREEN 3B: LAYAR UJIAN GOOGLE FORM TERINTEGRASI (MODE EXAMBRO WEB)  -->
     <!-- =================================================================== -->
-    <div id="screen-gform" class="hidden-screen flex-1 flex flex-col overflow-hidden bg-slate-100">
+    <div id="screen-gform" class="hidden-screen flex-1 min-h-0 flex flex-col overflow-hidden bg-slate-100">
         <!-- Header Ringkas Google Form -->
         <div class="bg-purple-800 text-white px-4 py-2.5 flex justify-between items-center flex-shrink-0 shadow">
             <div class="truncate pr-3">
@@ -326,10 +326,10 @@
         </div>
 
         <!-- Iframe Google Form -->
-        <iframe id="gform-iframe" src="about:blank" class="w-full flex-1 border-0 bg-white"></iframe>
+        <iframe id="gform-iframe" src="about:blank" class="w-full flex-1 min-h-0 border-0 bg-white"></iframe>
 
         <!-- Footer Bar Konfirmasi Selesai -->
-        <div class="bg-white border-t border-gray-200 px-4 py-3 flex flex-col sm:flex-row justify-between items-center gap-2 flex-shrink-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.06)]">
+        <div id="gform-footer-bar" class="bg-white border-t border-gray-200 px-4 py-3 flex flex-col sm:flex-row justify-between items-center gap-2 flex-shrink-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.06)]">
             <p id="lbl-gform-footer-hint" class="text-xs text-gray-600 font-semibold text-center sm:text-left">
                 ℹ️ Setelah menekan tombol <b>Kirim (Submit)</b> di dalam formulir di atas, tekan tombol selesai di samping.
             </p>
@@ -2478,6 +2478,44 @@ async function fetchLoginMultiUjian(username, password) {
         }
         window.addEventListener('online', () => document.getElementById('network-status').innerText = '📶 Online');
         window.addEventListener('offline', () => document.getElementById('network-status').innerText = '📵 Offline');
+		
+		// =========================================================================
+        // PENYESUAIAN TINGGI LAYAR OTOMATIS SAAT KEYBOARD HP MUNCUL (FIX GFORM)
+        // =========================================================================
+        let maxViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        const isPerangkatSentuh = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+        function sesuaikanTinggiViewportKeyboard() {
+            const vv = window.visualViewport;
+            if (!vv) return;
+
+            if (vv.height > maxViewportHeight) {
+                maxViewportHeight = vv.height;
+            }
+
+            document.body.style.height = vv.height + 'px';
+            if (window.scrollY > 0) window.scrollTo(0, 0);
+
+            const keyboardTerbuka = isPerangkatSentuh && ((maxViewportHeight - vv.height) > 140);
+            const gformFooter = document.getElementById('gform-footer-bar');
+            if (gformFooter) {
+                gformFooter.classList.toggle('hidden', keyboardTerbuka && isModeGForm);
+            }
+        }
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', sesuaikanTinggiViewportKeyboard);
+            window.visualViewport.addEventListener('scroll', () => {
+                if (window.scrollY > 0) window.scrollTo(0, 0);
+            });
+            window.addEventListener('orientationchange', () => {
+                setTimeout(() => {
+                    maxViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+                    sesuaikanTinggiViewportKeyboard();
+                }, 350);
+            });
+            sesuaikanTinggiViewportKeyboard();
+        }
     </script>
 </body>
 </html>
