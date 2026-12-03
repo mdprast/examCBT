@@ -304,6 +304,41 @@
         </div>
     </div>
     
+	<!-- =================================================================== -->
+    <!-- SCREEN 3B: LAYAR UJIAN GOOGLE FORM TERINTEGRASI (MODE EXAMBRO WEB)  -->
+    <!-- =================================================================== -->
+    <div id="screen-gform" class="hidden-screen flex-1 flex flex-col overflow-hidden bg-slate-100">
+        <!-- Header Ringkas Google Form -->
+        <div class="bg-purple-800 text-white px-4 py-2.5 flex justify-between items-center flex-shrink-0 shadow">
+            <div class="truncate pr-3">
+                <span class="text-[10px] font-black bg-purple-600 px-2 py-0.5 rounded uppercase mr-1.5">🌐 GOOGLE FORM</span>
+                <span id="gform-header-judul" class="font-bold text-sm">Ujian Google Form</span>
+                <span id="gform-header-mapel" class="text-xs opacity-80 ml-1"></span>
+            </div>
+            <button type="button" onclick="muatUlangIframeGForm()" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-2.5 py-1 rounded-lg whitespace-nowrap">
+                🔄 Muat Ulang
+            </button>
+        </div>
+
+        <!-- Peringatan Khusus Jika Guru Memakai Link Pendek forms.gle -->
+        <div id="gform-warn-shortlink" class="hidden bg-amber-100 border-b border-amber-300 text-amber-900 px-4 py-2 text-xs font-semibold text-center flex-shrink-0">
+            ⚠️ Link pendek <b>forms.gle</b> sering diblokir browser di dalam bingkai. Jika halaman kosong, minta Guru mengganti link ke format lengkap <b>docs.google.com/forms/d/e/.../viewform</b> atau gunakan aplikasi Android Exam-CBT.
+        </div>
+
+        <!-- Iframe Google Form -->
+        <iframe id="gform-iframe" src="about:blank" class="w-full flex-1 border-0 bg-white"></iframe>
+
+        <!-- Footer Bar Konfirmasi Selesai -->
+        <div class="bg-white border-t border-gray-200 px-4 py-3 flex flex-col sm:flex-row justify-between items-center gap-2 flex-shrink-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.06)]">
+            <p id="lbl-gform-footer-hint" class="text-xs text-gray-600 font-semibold text-center sm:text-left">
+                ℹ️ Setelah menekan tombol <b>Kirim (Submit)</b> di dalam formulir di atas, tekan tombol selesai di samping.
+            </p>
+            <button type="button" id="btn-selesai-gform" onclick="konfirmasiSelesaiGForm()" class="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow transition whitespace-nowrap">
+                ✅ Saya Sudah Kirim Form (Selesai)
+            </button>
+        </div>
+    </div>
+	
     <!-- =================================================================== -->
     <!-- SCREEN 4: UJIAN SELESAI & BUKTI PENGUMPULAN / NILAI EXAM-CBT        -->
     <!-- =================================================================== -->
@@ -438,6 +473,9 @@
             tampilkan_skor: true, mode_ujian: 'PDF', skor_parsial: false, secure_data: ''
         };
         let isModeCbt = false;
+		let isModeGForm = false;
+        let selectedUjianGForm = null;
+        let gformDurasiMenit = 0;
         let cbtMediaBlobUrls = {};
 
         let studentData = { nama: '', nis: '', sekolah: '', kelas: '', absen: '', ruang: '', noUjian: '', token: '' };
@@ -454,20 +492,50 @@
             absenSelect.appendChild(opt);
         }
 
-        // Fungsi Update Status Live Peserta ke Supabase (RPC + Fallback PATCH)
-        async function updateStatusPesertaServer(idPeserta, statusBaru) {
-            if (!idPeserta) return;
-            try {
-                await fetch(`${SUPABASE_URL}/rest/v1/rpc/update_status_peserta_ujian`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'apikey': SUPABASE_KEY,
-                        'Authorization': `Bearer ${SUPABASE_KEY}`
-                    },
-                    body: JSON.stringify({ p_peserta_id: String(idPeserta), p_status: statusBaru })
-                });
-            } catch (_) {}
+        // Update Status Live + Jumlah Pelanggaran Unpinning ke Supabase (3x Auto-Retry)
+        async function updateStatusPesertaServer(idPeserta, statusBaru, jmlPelanggaran = 0, alasanKumpul = 'Normal') {
+            if (!idPeserta) return false;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/update_status_peserta_ujian_lengkap`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'apikey': SUPABASE_KEY,
+                            'Authorization': `Bearer ${SUPABASE_KEY}`
+                        },
+                        body: JSON.stringify({
+                            p_peserta_id: String(idPeserta),
+                            p_status: statusBaru,
+                            p_jml_pelanggaran: Number(jmlPelanggaran) || 0,
+                            p_alasan_kumpul: alasanKumpul || 'Normal'
+                        })
+                    });
+                    if (res.ok) return true;
+                } catch (_) {}
+                await new Promise(r => setTimeout(r, 1500));
+            }
+            return false;
+        }
+
+        function isWaktuUjianMasihAktif() {
+            return (isModeGForm && gformDurasiMenit <= 0) || sisaWaktu > 0;
+        }
+
+        function formatGFormEmbedUrl(rawUrl) {
+            let url = String(rawUrl || '').trim();
+            if (!url) return '';
+            if (url.toLowerCase().includes('docs.google.com/forms') && !url.toLowerCase().includes('embedded=true')) {
+                url += (url.includes('?') ? '&' : '?') + 'embedded=true';
+            }
+            return url;
+        }
+
+        function muatUlangIframeGForm() {
+            const iframe = document.getElementById('gform-iframe');
+            if (iframe && iframe.src && iframe.src !== 'about:blank') {
+                iframe.src = iframe.src;
+            }
         }
 
         function toggleShowPassword() {
@@ -573,7 +641,12 @@
                 : (isEn ? '💾 Save Submission Receipt Image' : '💾 Simpan Gambar Bukti Ujian');
             document.getElementById('btn-kembali-daftar-ujian').innerText = isEn ? '📋 Back to Exam List' : '📋 Kembali ke Daftar Ujian';
             document.getElementById('btn-logout-selesai').innerText = isEn ? 'Logout & Exit App' : 'Logout & Keluar Aplikasi';
-
+			document.getElementById('lbl-gform-footer-hint').innerHTML = isEn
+                ? 'ℹ️ After clicking <b>Submit</b> inside the form above, click the finish button beside.'
+                : 'ℹ️ Setelah menekan tombol <b>Kirim (Submit)</b> di dalam formulir di atas, tekan tombol selesai di samping.';
+            document.getElementById('btn-selesai-gform').innerText = isEn
+                ? '✅ I Have Submitted Form (Finish)'
+                : '✅ Saya Sudah Kirim Form (Selesai)';
             // Render ulang kartu daftar ujian agar badge & tombol langsung berganti bahasa
             if (isLoginMode && loggedInSiswa) {
                 renderDaftarUjianSiswa();
@@ -659,15 +732,18 @@
             absenEl.classList.toggle('text-gray-700', locked);
         }
 
-        function showScreen(id) {
-            ['screen-unduh', 'screen-pilih-ujian', 'screen-identitas', 'screen-ujian', 'screen-selesai'].forEach(s => {
+       function showScreen(id) {
+            ['screen-unduh', 'screen-pilih-ujian', 'screen-identitas', 'screen-ujian', 'screen-gform', 'screen-selesai'].forEach(s => {
                 document.getElementById(s).classList.add('hidden-screen');
             });
             document.getElementById(id).classList.remove('hidden-screen');
 
             const isUjian = (id === 'screen-ujian');
-            document.getElementById('timer-display').classList.toggle('hidden', !isUjian);
-            document.getElementById('btn-lang-toggle').classList.toggle('hidden', isUjian);
+            const isGForm = (id === 'screen-gform');
+            const tampilTimer = isUjian || (isGForm && gformDurasiMenit > 0);
+
+            document.getElementById('timer-display').classList.toggle('hidden', !tampilTimer);
+            document.getElementById('btn-lang-toggle').classList.toggle('hidden', isUjian || isGForm);
             document.getElementById('btn-toggle-zoom').classList.toggle('hidden', !(isUjian && isModeCbt));
             if (!isUjian) document.getElementById('zoom-slider-bar').classList.add('hidden');
         }
@@ -696,18 +772,25 @@
         }
 
         // =========================================================================
-        // DETEKSI 3X PINDAH TAB / MINIMIZE BROWSER -> OTOMATIS KUMPULKAN UJIAN
+        // DETEKSI 3X PINDAH TAB / MINIMIZE BROWSER -> OTOMATIS KUMPULKAN / HENTIKAN
         // =========================================================================
         document.addEventListener("visibilitychange", () => {
-            if (document.hidden && isUjianActive && !isSubmitting && sisaWaktu > 0) {
+            if (document.hidden && isUjianActive && !isSubmitting && isWaktuUjianMasihAktif()) {
                 pelanggaranCount++;
+                if (isModeGForm && isLoginMode && idPesertaLogin) {
+                    updateStatusPesertaServer(idPesertaLogin, 'Sedang Ujian', pelanggaranCount, 'Normal');
+                }
                 if (pelanggaranCount >= 3) {
                     document.getElementById('modal-peringatan').classList.add('hidden');
-                    prosesSelesaiUjian();
+                    if (isModeGForm) {
+                        selesaikanUjianGForm('Pelanggaran 3x');
+                    } else {
+                        prosesSelesaiUjian('Pelanggaran 3x');
+                    }
                 } else {
                     document.getElementById('teks-peringatan-pelanggaran').innerText = isEn
-                        ? `You left the exam tab/screen.\n\nWarning ${pelanggaranCount} of 3. On the 3rd violation, your exam will be submitted automatically!`
-                        : `Anda terdeteksi keluar atau berpindah dari layar ujian.\n\nPeringatan ${pelanggaranCount} dari 3. Pada pelanggaran ke-3, ujian akan otomatis dikumpulkan!`;
+                        ? `You left the exam tab/screen.\n\nWarning ${pelanggaranCount} of 3. On the 3rd violation, your exam will be ended automatically!`
+                        : `Anda terdeteksi keluar atau berpindah dari layar ujian.\n\nPeringatan ${pelanggaranCount} dari 3. Pada pelanggaran ke-3, ujian akan otomatis dikumpulkan/dihentikan!`;
                     document.getElementById('modal-peringatan').classList.remove('hidden');
                 }
             }
@@ -717,19 +800,17 @@
             document.getElementById('modal-peringatan').classList.add('hidden');
             if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});
         }
+
         // =========================================================================
         // FULLSCREEN LOCK (MENCEGAH SISWA KELUAR DARI LAYAR PENUH)
         // =========================================================================
         document.addEventListener('fullscreenchange', () => {
-            // Hanya berlaku jika siswa sedang berada di dalam layar ujian dan belum mengumpulkan
-            if (isUjianActive && !isSubmitting && sisaWaktu > 0) {
+            if (isUjianActive && !isSubmitting && isWaktuUjianMasihAktif()) {
                 if (!document.fullscreenElement) {
-                    // Jika keluar dari fullscreen, munculkan tirai peringatan
                     document.getElementById('lbl-fs-judul').innerText = isEn ? "Exam in Progress!" : "Ujian Berlangsung!";
-                    document.getElementById('lbl-fs-desc').innerText = isEn 
-                        ? "You exited full-screen mode. Please return to full-screen to continue your exam." 
+                    document.getElementById('lbl-fs-desc').innerText = isEn
+                        ? "You exited full-screen mode. Please return to full-screen to continue your exam."
                         : "Anda keluar dari mode layar penuh (Full Screen). Silakan kembali ke mode layar penuh untuk melanjutkan ujian.";
-                    
                     document.getElementById('modal-fullscreen-lock').classList.remove('hidden');
                 }
             }
@@ -738,11 +819,10 @@
         function kembaliKeFullscreen() {
             document.documentElement.requestFullscreen().then(() => {
                 document.getElementById('modal-fullscreen-lock').classList.add('hidden');
-                // Paksa render ulang agar area soal tidak nyangkut/nge-blank setelah kembali dari Full-Screen
-                setTimeout(() => {
-                    renderSoal();
-                }, 200);
-            }).catch(err => {
+                if (!isModeGForm) {
+                    setTimeout(() => { renderSoal(); }, 200);
+                }
+            }).catch(() => {
                 alert("Browser Anda menolak akses Full Screen. Tekan F11 pada keyboard Anda secara manual.");
             });
         }
@@ -846,7 +926,11 @@
             document.getElementById('info-mapel').innerText = appData.mapel || '-';
             document.getElementById('info-jadwal').innerText = (appData.tanggal || '-').replace('T', ' Jam ');
             document.getElementById('info-waktu').innerText = appData.waktu || 90;
-            sisaWaktu = (parseInt(appData.waktu) || 90) * 60;
+            document.getElementById('lbl-menit').classList.remove('hidden');
+            isModeGForm = false;
+            selectedUjianGForm = null;
+            gformDurasiMenit = 0;
+			sisaWaktu = (parseInt(appData.waktu) || 90) * 60;
 
             const badgeMode = document.getElementById('badge-mode-ujian');
             badgeMode.innerText = isModeCbt ? '💻 NATIVE CBT' : '📄 MODE PDF';
@@ -997,14 +1081,24 @@ async function fetchLoginMultiUjian(username, password) {
             }
 
             wadah.innerHTML = daftarUjianSiswa.map((u, idx) => {
+                const modeUjian = String(u.mode_ujian || 'PDF').toUpperCase();
+                const isGForm = (modeUjian === 'GFORM');
+                const bolehUlang = Boolean(u.izinkan_ulang);
                 const isSelesai = String(u.status_mengerjakan || '').toLowerCase() === 'selesai';
+                const isSelesaiTerkunci = isSelesai && !bolehUlang;
                 const isSedang = String(u.status_mengerjakan || '').toLowerCase() === 'sedang ujian';
                 const isLewatBatas = u.batas_waktu && !isNaN(new Date(u.batas_waktu).getTime()) && (new Date() > new Date(u.batas_waktu));
-                const bisaDikerjakan = !isSelesai && u.is_active && !isLewatBatas && Boolean(u.link_soal);
+                const bisaDikerjakan = !isSelesaiTerkunci && u.is_active && !isLewatBatas && Boolean(u.link_soal);
 
                 let statusBadge = '';
-                let teksTombol = isEn ? 'Select & Download ➔' : 'Pilih & Unduh Soal ➔';
-                if (isSelesai) {
+                let teksTombol = isGForm
+                    ? (isEn ? 'Open Google Form Exam ➔' : 'Buka Ujian Google Form ➔')
+                    : (isEn ? 'Select & Download ➔' : 'Pilih & Unduh Soal ➔');
+                let warnaTombol = isGForm
+                    ? 'bg-purple-600 hover:bg-purple-700 text-white shadow-sm cursor-pointer'
+                    : 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm cursor-pointer';
+
+                if (isSelesaiTerkunci) {
                     statusBadge = `<span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-green-100 text-green-800 border border-green-300">✅ ${isEn ? 'Completed' : 'Sudah Selesai'}</span>`;
                     teksTombol = isEn ? 'Completed (Locked)' : 'Selesai (Terkunci)';
                 } else if (!u.is_active) {
@@ -1016,6 +1110,10 @@ async function fetchLoginMultiUjian(username, password) {
                 } else if (!u.link_soal) {
                     statusBadge = `<span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-300">⚠️ ${isEn ? 'Not Ready' : 'Soal Belum Siap'}</span>`;
                     teksTombol = isEn ? 'Exam File Pending' : 'Link Soal Belum Ditautkan';
+                } else if (isSelesai && bolehUlang) {
+                    statusBadge = `<span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">✅ ${isEn ? 'Done • Retake Allowed' : 'Selesai • Boleh Ulang'}</span>`;
+                    teksTombol = isEn ? '🔁 Retake Exam ➔' : '🔁 Kerjakan Ulang ➔';
+                    warnaTombol = 'bg-amber-600 hover:bg-amber-700 text-white shadow-sm cursor-pointer';
                 } else if (isSedang) {
                     statusBadge = `<span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">⏳ ${isEn ? 'In Progress' : 'Sedang Ujian'}</span>`;
                     teksTombol = isEn ? 'Continue Exam ➔' : 'Lanjutkan Ujian ➔';
@@ -1023,12 +1121,14 @@ async function fetchLoginMultiUjian(username, password) {
                     statusBadge = `<span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-300">🟢 ${isEn ? 'Ready' : 'Siap Dikerjakan'}</span>`;
                 }
 
-                const badgeMode = (u.mode_ujian === 'CBT')
-                    ? '<span class="text-[10px] font-black px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">💻 NATIVE CBT</span>'
-                    : '<span class="text-[10px] font-black px-2 py-0.5 rounded bg-sky-100 text-sky-800">📄 MODE PDF</span>';
+                const badgeMode = isGForm
+                    ? '<span class="text-[10px] font-black px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200">🌐 GOOGLE FORM</span>'
+                    : (modeUjian === 'CBT'
+                        ? '<span class="text-[10px] font-black px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">💻 NATIVE CBT</span>'
+                        : '<span class="text-[10px] font-black px-2 py-0.5 rounded bg-sky-100 text-sky-800">📄 MODE PDF</span>');
 
                 return `
-                    <div class="bg-white rounded-2xl p-4 shadow-sm border-2 ${bisaDikerjakan ? 'border-blue-200 hover:border-blue-500' : 'border-gray-200 opacity-80'} transition">
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border-2 ${bisaDikerjakan ? (isGForm ? 'border-purple-200 hover:border-purple-500' : 'border-blue-200 hover:border-blue-500') : 'border-gray-200 opacity-80'} transition">
                         <div class="flex justify-between items-start gap-2 mb-2">
                             <div class="flex flex-wrap items-center gap-1.5">${badgeMode}${statusBadge}</div>
                             <span class="text-[11px] font-bold text-gray-400">${u.tanggal || '-'}</span>
@@ -1036,13 +1136,13 @@ async function fetchLoginMultiUjian(username, password) {
                         <h4 class="font-black text-base text-gray-900">${u.nama_ujian || 'Ujian'}</h4>
                         <p class="text-xs font-semibold text-blue-700 mb-3">${isEn ? 'Subject' : 'Mapel'}: ${u.mapel || '-'}</p>
                         <button type="button" ${bisaDikerjakan ? `onclick="pilihUjianDariDaftar(${idx})"` : 'disabled'}
-                            class="w-full py-2.5 rounded-xl font-bold text-xs transition ${bisaDikerjakan ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm cursor-pointer' : 'bg-gray-200 text-gray-500 cursor-not-allowed'}">
+                            class="w-full py-2.5 rounded-xl font-bold text-xs transition ${bisaDikerjakan ? warnaTombol : 'bg-gray-200 text-gray-500 cursor-not-allowed'}">
                             ${teksTombol}
                         </button>
                     </div>`;
             }).join('');
         }
-
+		
         async function refreshDaftarUjianSiswa() {
             if (!loggedInCreds.username || !loggedInCreds.password) return;
             const btn = document.getElementById('btn-refresh-ujian');
@@ -1065,6 +1165,50 @@ async function fetchLoginMultiUjian(username, password) {
             const u = daftarUjianSiswa[idx];
             if (!u || !u.link_soal) return;
 
+            // CABANG A: MODE GOOGLE FORM TERINTEGRASI (OPSI A - TANPA UNDUH .ENC)
+            if (String(u.mode_ujian || '').toUpperCase() === 'GFORM') {
+                isModeGForm = true;
+                isModeCbt = false;
+                selectedUjianGForm = u;
+                gformDurasiMenit = Math.max(0, parseInt(u.waktu_menit) || 0);
+                idPesertaLogin = u.peserta_id || '';
+                studentData.token = String(u.token || '').trim().toUpperCase();
+
+                appData = {
+                    ...appData,
+                    nama_ujian: u.nama_ujian || 'Ujian Google Form',
+                    mapel: u.mapel || '-',
+                    tanggal: u.tanggal || '-',
+                    waktu: gformDurasiMenit,
+                    mode_ujian: 'GFORM',
+                    tampilkan_skor: false
+                };
+
+                document.getElementById('info-nama-ujian').innerText = appData.nama_ujian;
+                document.getElementById('info-mapel').innerText = appData.mapel;
+                document.getElementById('info-jadwal').innerText = (appData.tanggal || '-').replace('T', ' Jam ');
+
+                const lblMenit = document.getElementById('lbl-menit');
+                if (gformDurasiMenit > 0) {
+                    document.getElementById('info-waktu').innerText = gformDurasiMenit;
+                    lblMenit.classList.remove('hidden');
+                } else {
+                    document.getElementById('info-waktu').innerText = isEn ? 'No Time Limit' : 'Tanpa Batas Timer';
+                    lblMenit.classList.add('hidden');
+                }
+
+                const badgeMode = document.getElementById('badge-mode-ujian');
+                badgeMode.innerText = '🌐 GOOGLE FORM';
+                badgeMode.className = 'text-[10px] font-black px-2.5 py-0.5 rounded bg-purple-600 text-white';
+
+                mulaiCountdownJadwal(appData.tanggal);
+                document.getElementById('pin-input').value = '';
+                aturKunciFormIdentitas(true, loggedInSiswa);
+                showScreen('screen-identitas');
+                return;
+            }
+
+            // CABANG B: MODE NATIVE CBT & PDF (.ENC)
             const boxProg = document.getElementById('box-progress-pilih');
             const barFill = document.getElementById('bar-progress-pilih');
             boxProg.classList.remove('hidden');
@@ -1095,11 +1239,15 @@ async function fetchLoginMultiUjian(username, password) {
             pelanggaranCount = 0;
             isSubmitting = false;
             isUjianActive = false;
+            isModeGForm = false;
+            selectedUjianGForm = null;
+            gformDurasiMenit = 0;
             manualPdfOffset = 0;
             activeJodohPdfNum = null;
             isWacanaCollapsed = false;
             soalList = [];
             pdfDoc = null;
+            document.getElementById('gform-iframe').src = 'about:blank';
             document.getElementById('score-container').classList.add('hidden');
             document.getElementById('btn-simpan-skor').classList.add('hidden');
             document.getElementById('msg-boleh-keluar').classList.add('hidden');
@@ -1169,6 +1317,67 @@ async function fetchLoginMultiUjian(username, password) {
             const teksAsli = btnMulai.innerText;
             btnMulai.innerText = isEn ? "Verifying Server..." : "Memverifikasi Server...";
             btnMulai.disabled = true;
+			
+			// =====================================================================
+            // CABANG KHUSUS: VERIFIKASI PIN & BUKA UJIAN GOOGLE FORM (OPSI A)
+            // =====================================================================
+            if (isModeGForm && selectedUjianGForm) {
+                try {
+                    const resPin = await fetch(`${SUPABASE_URL}/rest/v1/rpc/verifikasi_pin_gform`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'apikey': SUPABASE_KEY,
+                            'Authorization': `Bearer ${SUPABASE_KEY}`
+                        },
+                        body: JSON.stringify({
+                            p_id_ujian: String(selectedUjianGForm.id_ujian),
+                            p_pin: pin
+                        })
+                    });
+                    if (!resPin.ok) throw new Error(isEn ? "Failed to verify Exam Token." : "Gagal memverifikasi Token Ujian ke server.");
+                    const dataPin = await resPin.json();
+                    if (!dataPin || !dataPin.success || !dataPin.url) {
+                        throw new Error(dataPin?.message || (isEn ? "Incorrect Exam Token!" : "Token Ujian Salah!"));
+                    }
+
+                    const rawFormUrl = String(dataPin.url).trim();
+                    gformDurasiMenit = Math.max(0, parseInt(dataPin.waktu_menit) || gformDurasiMenit || 0);
+
+                    document.getElementById('gform-header-judul').innerText = appData.nama_ujian || 'Ujian Google Form';
+                    document.getElementById('gform-header-mapel').innerText = appData.mapel ? `(${appData.mapel})` : '';
+                    document.getElementById('gform-warn-shortlink').classList.toggle('hidden', !rawFormUrl.toLowerCase().includes('forms.gle'));
+                    document.getElementById('gform-iframe').src = formatGFormEmbedUrl(rawFormUrl);
+
+                    pelanggaranCount = 0;
+                    if (isLoginMode && idPesertaLogin) {
+                        await updateStatusPesertaServer(idPesertaLogin, 'Sedang Ujian', 0, 'Normal');
+                    }
+
+                    if (countdownJadwalInterval) clearInterval(countdownJadwalInterval);
+                    waktuMulaiMillis = Date.now();
+                    isUjianActive = true;
+                    isSubmitting = false;
+
+                    btnMulai.innerText = teksAsli;
+                    btnMulai.disabled = false;
+
+                    showScreen('screen-gform');
+                    if (gformDurasiMenit > 0) {
+                        sisaWaktu = gformDurasiMenit * 60;
+                        startTimer();
+                    } else {
+                        if (timerInterval) clearInterval(timerInterval);
+                        sisaWaktu = 0;
+                    }
+                    if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});
+                } catch (errGf) {
+                    btnMulai.innerText = teksAsli;
+                    btnMulai.disabled = false;
+                    alert(errGf.message || (isEn ? "Failed to open Google Form." : "Gagal membuka ujian Google Form."));
+                }
+                return;
+            }
 
             try {
                 const resCek = await fetch(`${SUPABASE_URL}/rest/v1/daftar_ujian?select=is_active,batas_waktu&token=eq.${encodeURIComponent(studentData.token)}`, {
@@ -1305,10 +1514,11 @@ async function fetchLoginMultiUjian(username, password) {
 
                 // Update Status Live menjadi "Sedang Ujian" jika menggunakan Mode Login
                 if (isLoginMode && idPesertaLogin) {
-                    updateStatusPesertaServer(idPesertaLogin, 'Sedang Ujian');
+                    updateStatusPesertaServer(idPesertaLogin, 'Sedang Ujian', 0, 'Normal');
                 }
 
                 if (countdownJadwalInterval) clearInterval(countdownJadwalInterval);
+                pelanggaranCount = 0;
                 waktuMulaiMillis = Date.now();
                 currentIndex = 0;
                 isUjianActive = true;
@@ -1825,7 +2035,11 @@ async function fetchLoginMultiUjian(username, password) {
                 if (sisaWaktu <= 0) {
                     clearInterval(timerInterval);
                     if (isUjianActive && !isSubmitting) {
-                        prosesSelesaiUjian();
+                        if (isModeGForm) {
+                            selesaikanUjianGForm('Waktu Habis');
+                        } else {
+                            prosesSelesaiUjian('Waktu Habis');
+                        }
                     }
                 } else {
                     sisaWaktu--;
@@ -1958,7 +2172,7 @@ async function fetchLoginMultiUjian(username, password) {
         // =========================================================================
         // KOREKSI JAWABAN (MENDUKUNG SKOR PARSIAL & EKSAK) & KIRIM KE SUPABASE
         // =========================================================================
-        async function prosesSelesaiUjian() {
+        async function prosesSelesaiUjian(alasanKumpul = 'Normal') {
             if (isSubmitting) return;
             isSubmitting = true;
 
@@ -2078,6 +2292,8 @@ async function fetchLoginMultiUjian(username, password) {
                 id_guru: appData.id_guru,
                 skor: nilaiAkhir,
                 durasi: durasiDetik,
+				jml_pelanggaran: pelanggaranCount,
+				alasan_kumpul: alasanKumpul,
                 data_jawaban: arrayJawaban
             };
 
@@ -2100,8 +2316,8 @@ async function fetchLoginMultiUjian(username, password) {
 
             if (isSuccess) {
                 if (isLoginMode && idPesertaLogin) {
-                    await updateStatusPesertaServer(idPesertaLogin, 'Selesai');
-                }
+                 await updateStatusPesertaServer(idPesertaLogin, 'Selesai', pelanggaranCount, alasanKumpul);
+             }
 
                 isUjianActive = false;
                 isSubmitting = false;
@@ -2144,9 +2360,13 @@ async function fetchLoginMultiUjian(username, password) {
                         : `Skor Total: ${poinDidapatRapi} / ${totalMaxBobot}`;
                     document.getElementById('final-score').innerText = nilaiAkhir;
                     btnSimpan.innerText = isEn ? '💾 Save Score Receipt Image' : '💾 Simpan Gambar Bukti Nilai';
-                } else {
+               } else {
                     document.getElementById('score-container').classList.add('hidden');
-                    document.getElementById('msg-boleh-keluar').classList.remove('hidden');
+                    const msgBox = document.getElementById('msg-boleh-keluar');
+                    msgBox.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-xs sm:text-sm text-emerald-900 font-semibold leading-relaxed';
+                    msgBox.innerText = isEn
+                        ? 'Status: Answers safely recorded on the server. Score is hidden by the Teacher — you may leave the exam room.'
+                        : 'Status: Jawaban tercatat aman di server. Nilai disimpan oleh Guru — Anda boleh meninggalkan ruangan ujian.';
                     btnSimpan.innerText = isEn ? '💾 Save Submission Receipt Image' : '💾 Simpan Gambar Bukti Ujian';
                 }
 
@@ -2159,6 +2379,81 @@ async function fetchLoginMultiUjian(username, password) {
                     ? "Connection Failed/Timeout! Please check your internet connection and click Submit again."
                     : "Koneksi Gagal/Timeout! Sinyal putus atau Server penuh.\nSilakan pastikan koneksi internet stabil, lalu klik Kumpulkan lagi.");
             }
+        }
+		
+		function konfirmasiSelesaiGForm() {
+            const msg = isEn
+                ? "Have you clicked the SUBMIT button inside the Google Form? After confirming, you will exit the exam screen."
+                : "Apakah Anda sudah menekan tombol KIRIM (Submit) di dalam Google Form? Setelah konfirmasi, layar ujian akan ditutup.";
+            if (confirm(msg)) {
+                selesaikanUjianGForm('Normal');
+            }
+        }
+
+        async function selesaikanUjianGForm(alasanKumpul = 'Normal') {
+            if (isSubmitting) return;
+            isSubmitting = true;
+            isUjianActive = false;
+            if (timerInterval) clearInterval(timerInterval);
+
+            const durasiDetik = Math.max(1, Math.floor((Date.now() - waktuMulaiMillis) / 1000));
+            document.getElementById('gform-iframe').src = 'about:blank';
+
+            if (isLoginMode && idPesertaLogin) {
+                await updateStatusPesertaServer(idPesertaLogin, 'Selesai', pelanggaranCount, alasanKumpul);
+            }
+
+            isSubmitting = false;
+
+            // Isi metadata bukti pengumpulan
+            document.getElementById('res-nama').innerText = studentData.nama;
+            document.getElementById('res-sekolah').innerText = studentData.sekolah || '';
+
+            const infoArr = [];
+            if (studentData.kelas) infoArr.push(`${isEn ? 'Class' : 'Kelas'}: ${studentData.kelas}`);
+            if (studentData.absen) infoArr.push(`${isEn ? 'No.' : 'Absen'}: ${studentData.absen}`);
+            if (studentData.ruang) infoArr.push(`${isEn ? 'Room' : 'Ruang'}: ${studentData.ruang}`);
+            if (studentData.noUjian) infoArr.push(`${isEn ? 'ID' : 'Peserta'}: ${studentData.noUjian}`);
+            document.getElementById('res-identitas-lain').innerText = infoArr.join(' | ');
+
+            document.getElementById('res-nama-ujian').innerText = appData.nama_ujian || 'Ujian Google Form';
+            document.getElementById('res-mapel').innerText = appData.mapel || '-';
+
+            const mnt = Math.floor(durasiDetik / 60);
+            const dtk = durasiDetik % 60;
+            const waktuSkrg = new Date().toLocaleString(isEn ? 'en-GB' : 'id-ID');
+            document.getElementById('res-waktu-durasi').innerText = isEn
+                ? `Finished: ${waktuSkrg} | Duration: ${mnt}m ${dtk}s`
+                : `Waktu Selesai: ${waktuSkrg} | Durasi: ${mnt}m ${dtk}s`;
+
+            document.getElementById('score-container').classList.add('hidden');
+            const msgBox = document.getElementById('msg-boleh-keluar');
+            msgBox.classList.remove('hidden');
+
+            if (alasanKumpul === 'Pelanggaran 3x') {
+                msgBox.className = 'bg-red-50 border border-red-300 rounded-xl p-4 text-xs sm:text-sm text-red-900 font-bold leading-relaxed';
+                msgBox.innerText = isEn
+                    ? '🚨 Exam Stopped Automatically: 3x tab-switch violations detected. Please report to the proctor.'
+                    : '🚨 Ujian Dihentikan Otomatis: Terdeteksi 3x keluar/pindah tab layar ujian. Silakan melapor kepada Pengawas.';
+            } else if (alasanKumpul === 'Waktu Habis') {
+                msgBox.className = 'bg-purple-50 border border-purple-300 rounded-xl p-4 text-xs sm:text-sm text-purple-900 font-bold leading-relaxed';
+                msgBox.innerText = isEn
+                    ? '⏰ Exam Time Ended: Google Form session has been closed automatically.'
+                    : '⏰ Waktu Ujian Habis: Sesi Google Form telah ditutup otomatis oleh sistem.';
+            } else {
+                msgBox.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-xs sm:text-sm text-emerald-900 font-semibold leading-relaxed';
+                msgBox.innerText = isEn
+                    ? 'Status: Google Form session completed and recorded on server. You may leave the exam room.'
+                    : 'Status: Sesi ujian Google Form selesai & tercatat di server. Anda boleh meninggalkan ruangan ujian.';
+            }
+
+            const btnSimpan = document.getElementById('btn-simpan-skor');
+            btnSimpan.classList.remove('hidden');
+            btnSimpan.innerText = isEn ? '💾 Save Submission Receipt Image' : '💾 Simpan Gambar Bukti Ujian';
+
+            document.getElementById('btn-kembali-daftar-ujian').classList.toggle('hidden', !(isLoginMode && loggedInSiswa));
+            showScreen('screen-selesai');
+            if (document.exitFullscreen) document.exitFullscreen().catch(()=>{});
         }
 
         document.getElementById('btn-simpan-skor').onclick = () => {
