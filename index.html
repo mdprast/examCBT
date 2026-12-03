@@ -542,6 +542,56 @@
                 iframe.src = iframe.src;
             }
         }
+		
+		function isLinkGoogleForm(rawUrl) {
+            const u = String(rawUrl || '').trim().toLowerCase();
+            return u.includes('docs.google.com/forms') || u.includes('forms.gle');
+        }
+
+        function siapkanLayarIdentitasGForm(ujianObj, isFromLogin) {
+            isModeGForm = true;
+            isModeCbt = false;
+            selectedUjianGForm = ujianObj;
+            gformDurasiMenit = Math.max(0, parseInt(ujianObj.waktu_menit) || 0);
+            idPesertaLogin = isFromLogin ? (ujianObj.peserta_id || '') : '';
+            studentData.token = String(ujianObj.token || 'GFORM').trim().toUpperCase();
+
+            appData = {
+                ...appData,
+                nama_ujian: ujianObj.nama_ujian || (isEn ? 'Google Form Exam' : 'Ujian Google Form'),
+                mapel: ujianObj.mapel || '-',
+                tanggal: ujianObj.tanggal || '-',
+                waktu: gformDurasiMenit,
+                mode_ujian: 'GFORM',
+                tampilkan_skor: false
+            };
+
+            document.getElementById('info-nama-ujian').innerText = appData.nama_ujian;
+            document.getElementById('info-mapel').innerText = appData.mapel;
+            document.getElementById('info-jadwal').innerText = (appData.tanggal || '-').replace('T', ' Jam ');
+
+            const lblMenit = document.getElementById('lbl-menit');
+            if (gformDurasiMenit > 0) {
+                document.getElementById('info-waktu').innerText = gformDurasiMenit;
+                lblMenit.classList.remove('hidden');
+            } else {
+                document.getElementById('info-waktu').innerText = isEn ? 'No Time Limit' : 'Tanpa Batas Timer';
+                lblMenit.classList.add('hidden');
+            }
+
+            const badgeMode = document.getElementById('badge-mode-ujian');
+            badgeMode.innerText = '🌐 GOOGLE FORM';
+            badgeMode.className = 'text-[10px] font-black px-2.5 py-0.5 rounded bg-purple-600 text-white';
+
+            // Kotak Token Ujian tampil untuk Mode Login & Sinkron; tersembunyi untuk Link Manual
+            const pinBox = document.getElementById('pin-input').parentElement;
+            if (pinBox) pinBox.classList.toggle('hidden', Boolean(ujianObj.isManualGForm));
+
+            mulaiCountdownJadwal(appData.tanggal === '-' ? '' : appData.tanggal);
+            document.getElementById('pin-input').value = '';
+            aturKunciFormIdentitas(Boolean(isFromLogin), isFromLogin ? loggedInSiswa : null);
+            showScreen('screen-identitas');
+        }
 
         function toggleShowPassword() {
             const passInput = document.getElementById('login-password');
@@ -759,6 +809,8 @@
             isModeGForm = false;
             selectedUjianGForm = null;
             gformDurasiMenit = 0;
+            const pinBox = document.getElementById('pin-input').parentElement;
+            if (pinBox) pinBox.classList.remove('hidden');
             if (isLoginMode && loggedInSiswa) {
                 showScreen('screen-pilih-ujian');
                 return;
@@ -796,9 +848,15 @@
                         prosesSelesaiUjian('Pelanggaran 3x');
                     }
                 } else {
-                    document.getElementById('teks-peringatan-pelanggaran').innerText = isEn
-                        ? `You left the exam tab/screen.\n\nWarning ${pelanggaranCount} of 3. On the 3rd violation, your exam will be ended automatically!`
-                        : `Anda terdeteksi keluar atau berpindah dari layar ujian.\n\nPeringatan ${pelanggaranCount} dari 3. Pada pelanggaran ke-3, ujian akan otomatis dikumpulkan/dihentikan!`;
+                    if (isModeGForm) {
+                        document.getElementById('teks-peringatan-pelanggaran').innerText = isEn
+                            ? `You left the exam tab/screen.\n\nWarning ${pelanggaranCount} of 3. On the 3rd violation, your exam will be TERMINATED automatically and your Google Form answers will NOT be submitted!`
+                            : `Anda terdeteksi keluar atau berpindah dari layar ujian.\n\nPeringatan ${pelanggaranCount} dari 3. Pada pelanggaran ke-3, ujian akan otomatis DIHENTIKAN dan jawaban/nilai Google Form TIDAK/BELUM terkirim!`;
+                    } else {
+                        document.getElementById('teks-peringatan-pelanggaran').innerText = isEn
+                            ? `You left the exam tab/screen.\n\nWarning ${pelanggaranCount} of 3. On the 3rd violation, your exam will be submitted automatically!`
+                            : `Anda terdeteksi keluar atau berpindah dari layar ujian.\n\nPeringatan ${pelanggaranCount} dari 3. Pada pelanggaran ke-3, ujian akan otomatis dikumpulkan!`;
+                    }
                     document.getElementById('modal-peringatan').classList.remove('hidden');
                 }
             }
@@ -940,6 +998,8 @@
             isModeGForm = false;
             selectedUjianGForm = null;
             gformDurasiMenit = 0;
+			const pinBox = document.getElementById('pin-input').parentElement;
+            if (pinBox) pinBox.classList.remove('hidden');
 			sisaWaktu = (parseInt(appData.waktu) || 90) * 60;
 
             const badgeMode = document.getElementById('badge-mode-ujian');
@@ -999,6 +1059,25 @@
             const fileInput = document.getElementById('file-input');
             const gdriveInput = document.getElementById('gdrive-input').value.trim();
 
+            // KHUSUS TAB 2 (MANUAL): Jika yang ditempel adalah link Google Form langsung
+            if (selectedUnduhTab === 2 && gdriveInput && isLinkGoogleForm(gdriveInput)) {
+                let cleanUrl = gdriveInput;
+                if (!/^https?:\/\//i.test(cleanUrl)) cleanUrl = 'https://' + cleanUrl;
+                isLoginMode = false;
+                idPesertaLogin = '';
+                siapkanLayarIdentitasGForm({
+                    id_ujian: '',
+                    nama_ujian: isEn ? 'Google Form Exam' : 'Ujian Google Form',
+                    mapel: '-',
+                    tanggal: '-',
+                    token: token || 'GFORM',
+                    waktu_menit: 0,
+                    isManualGForm: true,
+                    directUrl: cleanUrl
+                }, false);
+                return;
+            }
+
             if (!token) return alert(isEn ? "Exam Sync Code is REQUIRED!" : "Kode Sinkronisasi Soal WAJIB diisi!");
             if (selectedUnduhTab === 2 && !fileInput.files.length && !gdriveInput) {
                 return alert(isEn ? "Select a local .enc file or paste a link!" : "Pilih file .enc lokal atau tempelkan link soal!");
@@ -1013,15 +1092,44 @@
 
                 if (selectedUnduhTab === 1) {
                     barFill.style.width = '40%';
-                    const resSupa = await fetch(`${SUPABASE_URL}/rest/v1/daftar_ujian?select=id,link_soal&token=eq.${encodeURIComponent(token)}`, {
+                    const resSupa = await fetch(`${SUPABASE_URL}/rest/v1/daftar_ujian?select=id,nama_ujian,mapel,tanggal,token,link_soal,mode_ujian,waktu_menit,is_active,batas_waktu&token=eq.${encodeURIComponent(token)}`, {
                         headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
                     });
                     if (!resSupa.ok) throw new Error("Gagal menghubungi server ujian.");
                     const arrSupa = await resSupa.json();
                     if (!arrSupa.length) throw new Error(isEn ? "Exam Sync Code not found!" : "Kode Sinkronisasi Soal tidak ditemukan di server!");
 
-                    const linkDrive = arrSupa[0].link_soal;
+                    const ujianRow = arrSupa[0];
+                    const linkDrive = ujianRow.link_soal;
                     if (!linkDrive) throw new Error(isEn ? "Teacher has not uploaded the exam link for this code." : "Guru belum menautkan link soal untuk Kode Sinkronisasi Soal ini.");
+
+                    // KHUSUS TAB 1 (SINKRON): Deteksi jika ujian berformat Google Form
+                    if (String(ujianRow.mode_ujian || '').toUpperCase() === 'GFORM' || isLinkGoogleForm(linkDrive)) {
+                        if (ujianRow.is_active === false) {
+                            throw new Error(isEn ? "Exam has been closed by the Teacher!" : "Ujian sedang ditutup oleh Guru!");
+                        }
+                        if (ujianRow.batas_waktu && !isNaN(new Date(ujianRow.batas_waktu).getTime()) && new Date() > new Date(ujianRow.batas_waktu)) {
+                            throw new Error(isEn ? "Exam time limit has ended!" : "Batas waktu ujian telah berakhir!");
+                        }
+
+                        isLoginMode = false;
+                        idPesertaLogin = '';
+                        barFill.style.width = '100%';
+                        setTimeout(() => {
+                            boxProg.classList.add('hidden');
+                            btnBuka.disabled = false;
+                            siapkanLayarIdentitasGForm({
+                                id_ujian: ujianRow.id,
+                                nama_ujian: ujianRow.nama_ujian || 'Ujian Google Form',
+                                mapel: ujianRow.mapel || '-',
+                                tanggal: ujianRow.tanggal || '-',
+                                token: ujianRow.token || token,
+                                waktu_menit: ujianRow.waktu_menit || 0,
+                                isManualGForm: false
+                            }, false);
+                        }, 200);
+                        return;
+                    }
 
                     barFill.style.width = '70%';
                     rawArrayBuffer = await downloadBufferFromGDrive(linkDrive);
@@ -1321,39 +1429,46 @@ async function fetchLoginMultiUjian(username, password) {
             studentData.noUjian = document.getElementById('noujian-input').value.trim();
             const pin = document.getElementById('pin-input').value.trim().toUpperCase();
 
+            const isManualGForm = Boolean(isModeGForm && selectedUjianGForm && selectedUjianGForm.isManualGForm);
             if (!studentData.nama) return alert(isEn ? "Full Name is REQUIRED!" : "Nama Lengkap WAJIB diisi!");
-            if (!pin) return alert(isEn ? "Exam Token is REQUIRED!" : "Token Ujian WAJIB diisi!");
+            if (!isManualGForm && !pin) return alert(isEn ? "Exam Token is REQUIRED!" : "Token Ujian WAJIB diisi!");
 
             const btnMulai = document.getElementById('btn-mulai');
             const teksAsli = btnMulai.innerText;
             btnMulai.innerText = isEn ? "Verifying Server..." : "Memverifikasi Server...";
             btnMulai.disabled = true;
-			
-			// =====================================================================
-            // CABANG KHUSUS: VERIFIKASI PIN & BUKA UJIAN GOOGLE FORM (OPSI A)
+
+            // =====================================================================
+            // CABANG KHUSUS: VERIFIKASI PIN & BUKA UJIAN GOOGLE FORM
             // =====================================================================
             if (isModeGForm && selectedUjianGForm) {
                 try {
-                    const resPin = await fetch(`${SUPABASE_URL}/rest/v1/rpc/verifikasi_pin_gform`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'apikey': SUPABASE_KEY,
-                            'Authorization': `Bearer ${SUPABASE_KEY}`
-                        },
-                        body: JSON.stringify({
-                            p_id_ujian: String(selectedUjianGForm.id_ujian),
-                            p_pin: pin
-                        })
-                    });
-                    if (!resPin.ok) throw new Error(isEn ? "Failed to verify Exam Token." : "Gagal memverifikasi Token Ujian ke server.");
-                    const dataPin = await resPin.json();
-                    if (!dataPin || !dataPin.success || !dataPin.url) {
-                        throw new Error(dataPin?.message || (isEn ? "Incorrect Exam Token!" : "Token Ujian Salah!"));
+                    let rawFormUrl = '';
+                    if (isManualGForm) {
+                        rawFormUrl = String(selectedUjianGForm.directUrl || '').trim();
+                        if (!rawFormUrl) throw new Error(isEn ? "Google Form link is empty." : "Link Google Form kosong.");
+                        gformDurasiMenit = 0;
+                    } else {
+                        const resPin = await fetch(`${SUPABASE_URL}/rest/v1/rpc/verifikasi_pin_gform`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'apikey': SUPABASE_KEY,
+                                'Authorization': `Bearer ${SUPABASE_KEY}`
+                            },
+                            body: JSON.stringify({
+                                p_id_ujian: String(selectedUjianGForm.id_ujian),
+                                p_pin: pin
+                            })
+                        });
+                        if (!resPin.ok) throw new Error(isEn ? "Failed to verify Exam Token." : "Gagal memverifikasi Token Ujian ke server.");
+                        const dataPin = await resPin.json();
+                        if (!dataPin || !dataPin.success || !dataPin.url) {
+                            throw new Error(dataPin?.message || (isEn ? "Incorrect Exam Token!" : "Token Ujian Salah!"));
+                        }
+                        rawFormUrl = String(dataPin.url).trim();
+                        gformDurasiMenit = Math.max(0, parseInt(dataPin.waktu_menit) || gformDurasiMenit || 0);
                     }
-
-                    const rawFormUrl = String(dataPin.url).trim();
-                    gformDurasiMenit = Math.max(0, parseInt(dataPin.waktu_menit) || gformDurasiMenit || 0);
 
                     document.getElementById('gform-header-judul').innerText = appData.nama_ujian || 'Ujian Google Form';
                     document.getElementById('gform-header-mapel').innerText = appData.mapel ? `(${appData.mapel})` : '';
@@ -2337,7 +2452,13 @@ async function fetchLoginMultiUjian(username, password) {
                 isSubmitting = false;
                 clearInterval(timerInterval);
                 soalList.forEach(s => localStorage.removeItem(`examcbt_${studentData.token}_${studentData.nama}_${s.id_asli}`));
-
+				const lblSelesai = document.getElementById('lbl-ujian-selesai');
+                lblSelesai.innerText = isEn ? '✅ Exam Completed!' : '✅ Ujian Selesai!';
+                lblSelesai.className = 'text-2xl sm:text-3xl font-black text-green-600 mb-1';
+                const lblInfo = document.getElementById('lbl-terkirim-info');
+                lblInfo.innerText = isEn ? 'Your answers have been submitted to the server.' : 'Jawaban Anda berhasil dikirim ke server.';
+                lblInfo.className = 'text-xs sm:text-sm text-gray-600';
+				
                // 1. Selalu isi identitas & metadata pengumpulan sebagai bukti resmi siswa
                 document.getElementById('res-nama').innerText = studentData.nama;
                 document.getElementById('res-sekolah').innerText = studentData.sekolah || '';
@@ -2441,29 +2562,61 @@ async function fetchLoginMultiUjian(username, password) {
                 : `Waktu Selesai: ${waktuSkrg} | Durasi: ${mnt}m ${dtk}s`;
 
             document.getElementById('score-container').classList.add('hidden');
+            const lblSelesai = document.getElementById('lbl-ujian-selesai');
+            const lblInfo = document.getElementById('lbl-terkirim-info');
             const msgBox = document.getElementById('msg-boleh-keluar');
+            const btnSimpan = document.getElementById('btn-simpan-skor');
             msgBox.classList.remove('hidden');
 
             if (alasanKumpul === 'Pelanggaran 3x') {
-                msgBox.className = 'bg-red-50 border border-red-300 rounded-xl p-4 text-xs sm:text-sm text-red-900 font-bold leading-relaxed';
+                lblSelesai.innerText = isEn ? '🚨 Exam Terminated!' : '🚨 Ujian Dihentikan!';
+                lblSelesai.className = 'text-2xl sm:text-3xl font-black text-red-600 mb-1';
+
+                lblInfo.innerText = isEn
+                    ? 'Your Google Form answers & score have NOT been submitted!'
+                    : 'Jawaban & nilai Google Form Anda TIDAK / BELUM terkirim!';
+                lblInfo.className = 'text-xs sm:text-sm font-extrabold text-red-600';
+
+                msgBox.className = 'bg-red-50 border-2 border-red-400 rounded-xl p-4 text-xs sm:text-sm text-red-900 font-bold leading-relaxed';
                 msgBox.innerText = isEn
-                    ? '🚨 Exam Stopped Automatically: 3x tab-switch violations detected. Please report to the proctor.'
-                    : '🚨 Ujian Dihentikan Otomatis: Terdeteksi 3x keluar/pindah tab layar ujian. Silakan melapor kepada Pengawas.';
+                    ? '🚨 Exam Terminated Automatically: 3x tab-switch violations detected. Because the session was stopped before submission, your answers and score are NOT recorded. Please report to the Proctor / Teacher immediately.'
+                    : '🚨 Ujian Dihentikan Otomatis: Terdeteksi 3x keluar/pindah tab layar ujian. Karena sesi dihentikan sebelum pengumpulan, jawaban & nilai Anda TIDAK/BELUM terkirim. Segera melapor kepada Pengawas / Guru.';
+
+                btnSimpan.classList.add('hidden');
             } else if (alasanKumpul === 'Waktu Habis') {
+                lblSelesai.innerText = isEn ? '⏰ Time Is Up!' : '⏰ Waktu Ujian Habis!';
+                lblSelesai.className = 'text-2xl sm:text-3xl font-black text-purple-700 mb-1';
+
+                lblInfo.innerText = isEn
+                    ? 'Google Form session was closed automatically.'
+                    : 'Sesi Google Form ditutup otomatis karena waktu habis.';
+                lblInfo.className = 'text-xs sm:text-sm font-bold text-purple-700';
+
                 msgBox.className = 'bg-purple-50 border border-purple-300 rounded-xl p-4 text-xs sm:text-sm text-purple-900 font-bold leading-relaxed';
                 msgBox.innerText = isEn
-                    ? '⏰ Exam Time Ended: Google Form session has been closed automatically.'
-                    : '⏰ Waktu Ujian Habis: Sesi Google Form telah ditutup otomatis oleh sistem.';
+                    ? '⏰ Exam Time Ended: If you had not clicked Submit inside the form before time ran out, your answers & score were NOT submitted. Please contact your Proctor if needed.'
+                    : '⏰ Waktu Ujian Habis: Jika Anda belum menekan tombol Kirim (Submit) di dalam formulir sebelum waktu berakhir, maka jawaban & nilai Anda BELUM terkirim. Hubungi Pengawas jika diperlukan.';
+
+                btnSimpan.classList.remove('hidden');
+                btnSimpan.innerText = isEn ? '💾 Save Submission Receipt Image' : '💾 Simpan Gambar Bukti Ujian';
             } else {
+                lblSelesai.innerText = isEn ? '✅ Exam Completed!' : '✅ Ujian Selesai!';
+                lblSelesai.className = 'text-2xl sm:text-3xl font-black text-green-600 mb-1';
+
+                lblInfo.innerText = isEn
+                    ? 'Google Form exam session has ended.'
+                    : 'Sesi ujian Google Form telah selesai.';
+                lblInfo.className = 'text-xs sm:text-sm text-gray-600';
+
                 msgBox.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-xs sm:text-sm text-emerald-900 font-semibold leading-relaxed';
                 msgBox.innerText = isEn
                     ? 'Status: Google Form session completed and recorded on server. You may leave the exam room.'
                     : 'Status: Sesi ujian Google Form selesai & tercatat di server. Anda boleh meninggalkan ruangan ujian.';
-            }
 
-            const btnSimpan = document.getElementById('btn-simpan-skor');
-            btnSimpan.classList.remove('hidden');
-            btnSimpan.innerText = isEn ? '💾 Save Submission Receipt Image' : '💾 Simpan Gambar Bukti Ujian';
+                btnSimpan.classList.remove('hidden');
+                btnSimpan.innerText = isEn ? '💾 Save Submission Receipt Image' : '💾 Simpan Gambar Bukti Ujian';
+            }
+			
 
             document.getElementById('btn-kembali-daftar-ujian').classList.toggle('hidden', !(isLoginMode && loggedInSiswa));
             showScreen('screen-selesai');
