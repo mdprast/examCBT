@@ -308,16 +308,21 @@
     <!-- SCREEN 3B: LAYAR UJIAN GOOGLE FORM TERINTEGRASI (MODE EXAMBRO WEB)  -->
     <!-- =================================================================== -->
     <div id="screen-gform" class="hidden-screen flex-1 min-h-0 flex flex-col overflow-hidden bg-slate-100">
-        <!-- Header Ringkas Google Form -->
-        <div class="bg-purple-800 text-white px-4 py-2.5 flex justify-between items-center flex-shrink-0 shadow">
-            <div class="truncate pr-3">
-                <span class="text-[10px] font-black bg-purple-600 px-2 py-0.5 rounded uppercase mr-1.5">🌐 GOOGLE FORM</span>
-                <span id="gform-header-judul" class="font-bold text-sm">Ujian Google Form</span>
+<!-- Header Ringkas Google Form -->
+        <div class="bg-purple-800 text-white px-3 py-2 flex justify-between items-center flex-shrink-0 shadow gap-2">
+            <div class="truncate flex-1">
+                <span class="text-[10px] font-black bg-purple-600 px-2 py-0.5 rounded uppercase mr-1">🌐 GFORM</span>
+                <span id="gform-header-judul" class="font-bold text-xs sm:text-sm">Ujian Google Form</span>
                 <span id="gform-header-mapel" class="text-xs opacity-80 ml-1"></span>
             </div>
-            <button type="button" onclick="muatUlangIframeGForm()" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-2.5 py-1 rounded-lg whitespace-nowrap">
-                🔄 Muat Ulang
-            </button>
+            <div class="flex items-center space-x-1.5 flex-shrink-0">
+                <button type="button" id="btn-mode-ketik-gform" onclick="toggleModeKetikGForm()" class="lg:hidden bg-amber-400 hover:bg-amber-500 text-slate-900 text-[11px] font-black px-2.5 py-1 rounded-lg whitespace-nowrap shadow-sm">
+                    ⌨️ Naikkan
+                </button>
+                <button type="button" onclick="muatUlangIframeGForm()" class="bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg whitespace-nowrap">
+                    🔄 Muat Ulang
+                </button>
+            </div>
         </div>
 
         <!-- Peringatan Khusus Jika Guru Memakai Link Pendek forms.gle -->
@@ -751,6 +756,9 @@
         function batalDanSinkronUlang() {
             if (countdownJadwalInterval) clearInterval(countdownJadwalInterval);
             document.getElementById('pin-input').value = '';
+            isModeGForm = false;
+            selectedUjianGForm = null;
+            gformDurasiMenit = 0;
             if (isLoginMode && loggedInSiswa) {
                 showScreen('screen-pilih-ujian');
                 return;
@@ -798,14 +806,16 @@
 
         function tutupModalPeringatan() {
             document.getElementById('modal-peringatan').classList.add('hidden');
-            if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});
+            if (!(isModeGForm && isPerangkatSentuh) && document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(()=>{});
+            }
         }
 
         // =========================================================================
         // FULLSCREEN LOCK (MENCEGAH SISWA KELUAR DARI LAYAR PENUH)
         // =========================================================================
         document.addEventListener('fullscreenchange', () => {
-            if (isUjianActive && !isSubmitting && isWaktuUjianMasihAktif()) {
+            if (isUjianActive && !isSubmitting && isWaktuUjianMasihAktif() && !(isModeGForm && isPerangkatSentuh)) {
                 if (!document.fullscreenElement) {
                     document.getElementById('lbl-fs-judul').innerText = isEn ? "Exam in Progress!" : "Ujian Berlangsung!";
                     document.getElementById('lbl-fs-desc').innerText = isEn
@@ -1248,6 +1258,7 @@ async function fetchLoginMultiUjian(username, password) {
             soalList = [];
             pdfDoc = null;
             document.getElementById('gform-iframe').src = 'about:blank';
+			setModeKetikGForm(false);
             document.getElementById('score-container').classList.add('hidden');
             document.getElementById('btn-simpan-skor').classList.add('hidden');
             document.getElementById('msg-boleh-keluar').classList.add('hidden');
@@ -1370,7 +1381,10 @@ async function fetchLoginMultiUjian(username, password) {
                         if (timerInterval) clearInterval(timerInterval);
                         sisaWaktu = 0;
                     }
-                    if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});
+                    setModeKetikGForm(false);
+                    if (!isPerangkatSentuh && document.documentElement.requestFullscreen) {
+                        document.documentElement.requestFullscreen().catch(()=>{});
+                    }
                 } catch (errGf) {
                     btnMulai.innerText = teksAsli;
                     btnMulai.disabled = false;
@@ -2398,7 +2412,7 @@ async function fetchLoginMultiUjian(username, password) {
 
             const durasiDetik = Math.max(1, Math.floor((Date.now() - waktuMulaiMillis) / 1000));
             document.getElementById('gform-iframe').src = 'about:blank';
-
+			setModeKetikGForm(false);
             if (isLoginMode && idPesertaLogin) {
                 await updateStatusPesertaServer(idPesertaLogin, 'Selesai', pelanggaranCount, alasanKumpul);
             }
@@ -2484,22 +2498,47 @@ async function fetchLoginMultiUjian(username, password) {
         // =========================================================================
         let maxViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
         const isPerangkatSentuh = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        let isGFormModeKetik = false;
+
+        function setModeKetikGForm(aktif) {
+            isGFormModeKetik = !!aktif;
+            const btnKetik = document.getElementById('btn-mode-ketik-gform');
+            if (btnKetik) {
+                btnKetik.innerText = isGFormModeKetik
+                    ? '⬇️ Normal'
+                    : (isEn ? '⌨️ Lift Up' : '⌨️ Naikkan');
+                btnKetik.className = isGFormModeKetik
+                    ? 'lg:hidden bg-emerald-400 hover:bg-emerald-500 text-slate-900 text-[11px] font-black px-2.5 py-1 rounded-lg whitespace-nowrap shadow-sm'
+                    : 'lg:hidden bg-amber-400 hover:bg-amber-500 text-slate-900 text-[11px] font-black px-2.5 py-1 rounded-lg whitespace-nowrap shadow-sm';
+            }
+            sesuaikanTinggiViewportKeyboard();
+        }
+
+        function toggleModeKetikGForm() {
+            setModeKetikGForm(!isGFormModeKetik);
+        }
 
         function sesuaikanTinggiViewportKeyboard() {
             const vv = window.visualViewport;
-            if (!vv) return;
+            const tinggiLayar = vv ? vv.height : window.innerHeight;
 
-            if (vv.height > maxViewportHeight) {
-                maxViewportHeight = vv.height;
+            if (tinggiLayar > maxViewportHeight) {
+                maxViewportHeight = tinggiLayar;
             }
 
-            document.body.style.height = vv.height + 'px';
+            document.body.style.height = tinggiLayar + 'px';
             if (window.scrollY > 0) window.scrollTo(0, 0);
 
-            const keyboardTerbuka = isPerangkatSentuh && ((maxViewportHeight - vv.height) > 140);
+            const keyboardTerbuka = isPerangkatSentuh && ((maxViewportHeight - tinggiLayar) > 140);
+            const screenGf = document.getElementById('screen-gform');
+            if (screenGf) {
+                screenGf.style.paddingBottom = (isGFormModeKetik && isModeGForm)
+                    ? `${Math.round(tinggiLayar * (keyboardTerbuka ? 0.28 : 0.45))}px`
+                    : '0px';
+            }
             const gformFooter = document.getElementById('gform-footer-bar');
             if (gformFooter) {
-                gformFooter.classList.toggle('hidden', keyboardTerbuka && isModeGForm);
+                gformFooter.classList.toggle('hidden', (keyboardTerbuka || isGFormModeKetik) && isModeGForm);
             }
         }
 
