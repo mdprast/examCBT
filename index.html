@@ -23,6 +23,8 @@
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; }
         .hidden-screen { display: none !important; }
         canvas { max-width: 100%; height: auto; object-fit: contain; }
+        #pdf-canvas { max-width: none !important; display: block; margin: 0 auto; }
+        #pdf-canvas-container { touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
         .katex { font-size: 1.08em; }
         /* Variasi Skala Teks Native CBT */
         .cbt-scale-content,
@@ -266,9 +268,22 @@
                         <span id="poin-indicator" class="text-[11px] bg-blue-700 px-2.5 py-0.5 rounded font-bold">Poin: +1</span>
                     </div>
 
+                    <!-- BILAH KONTROL ZOOM & LOCK ZOOM (KHUSUS MODE PDF) -->
+                    <div id="pdf-zoom-toolbar" class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 mb-2">
+                        <div class="flex items-center space-x-1">
+                            <button type="button" onclick="ubahPdfZoom(-0.25)" class="bg-white hover:bg-slate-200 border border-slate-300 text-slate-800 font-black text-xs px-2.5 py-1 rounded shadow-sm">➖</button>
+                            <button type="button" onclick="resetPdfZoom()" id="pdf-zoom-label" class="bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-black text-xs px-2.5 py-1 rounded min-w-[54px] text-center" title="Ketuk untuk reset 100%">100%</button>
+                            <button type="button" onclick="ubahPdfZoom(0.25)" class="bg-white hover:bg-slate-200 border border-slate-300 text-slate-800 font-black text-xs px-2.5 py-1 rounded shadow-sm">➕</button>
+                        </div>
+                        <label class="inline-flex items-center space-x-1.5 cursor-pointer select-none bg-white border border-slate-300 px-2.5 py-1 rounded-lg shadow-sm">
+                            <input type="checkbox" id="chk-pdf-lock-zoom" class="w-4 h-4 accent-blue-600 cursor-pointer" checked onchange="togglePdfLockZoom(this.checked)">
+                            <span class="text-[11px] font-extrabold text-slate-800">🔒 Lock Zoom</span>
+                        </label>
+                    </div>
+
                     <!-- WADAH 1: KANVAS MODE PDF -->
-                    <div id="pdf-canvas-container" class="bg-gray-100 rounded-lg mb-2 overflow-auto flex items-center justify-center p-2 relative min-h-[300px]">
-                        <canvas id="pdf-canvas" class="border border-gray-300 shadow-sm rounded bg-white max-w-full"></canvas>
+                    <div id="pdf-canvas-container" class="bg-gray-200/80 rounded-lg mb-2 overflow-auto block p-2 relative h-[52vh] sm:h-[58vh] lg:h-[66vh] border border-gray-300">
+                        <canvas id="pdf-canvas" class="border border-gray-300 shadow-sm rounded bg-white"></canvas>
                     </div>
 
                     <!-- WADAH 2: LEMBAR INTERAKTIF MODE NATIVE CBT -->
@@ -472,7 +487,13 @@
         let cbtTextScale = 1.0;
         let isWacanaCollapsed = false;
         let activeJodohPdfNum = null;
-
+		let pdfZoomScale = 1.0;
+        let isPdfZoomLocked = true;
+        let savedPdfZoomState = {};
+        let lastRenderedPdfKey = '';
+        let lastPdfQuestionIndex = -1;
+		let activePdfRenderTask = null;
+		
         let appData = {
             mapel: '', id_guru: '', waktu: 90, tanggal: '', nama_ujian: 'Ujian CBT',
             tampilkan_skor: true, mode_ujian: 'PDF', skor_parsial: false, secure_data: ''
@@ -1365,6 +1386,10 @@ async function fetchLoginMultiUjian(username, password) {
             isWacanaCollapsed = false;
             soalList = [];
             pdfDoc = null;
+			pdfZoomScale = 1.0;
+            savedPdfZoomState = {};
+            lastRenderedPdfKey = '';
+            lastPdfQuestionIndex = -1;
             document.getElementById('gform-iframe').src = 'about:blank';
 			setModeKetikGForm(false);
             document.getElementById('score-container').classList.add('hidden');
@@ -1609,6 +1634,7 @@ async function fetchLoginMultiUjian(username, password) {
                     }
 
                     document.getElementById('pdf-page-controls').classList.add('hidden');
+					document.getElementById('pdf-zoom-toolbar').classList.add('hidden');
                     document.getElementById('pdf-canvas-container').classList.add('hidden');
                     document.getElementById('right-answer-card').classList.add('hidden');
                     document.getElementById('native-cbt-container').classList.remove('hidden');
@@ -1630,6 +1656,11 @@ async function fetchLoginMultiUjian(username, password) {
                     pdfDoc = await pdfjsLib.getDocument({ data: uint8Array }).promise;
 
                     document.getElementById('pdf-page-controls').classList.remove('hidden');
+					pdfZoomScale = 1.0;
+                  savedPdfZoomState = {};
+                  lastRenderedPdfKey = '';
+                  lastPdfQuestionIndex = -1;
+                  document.getElementById('pdf-zoom-toolbar').classList.remove('hidden');
                     document.getElementById('pdf-canvas-container').classList.remove('hidden');
                     document.getElementById('right-answer-card').classList.remove('hidden');
                     document.getElementById('native-cbt-container').classList.add('hidden');
@@ -1988,24 +2019,188 @@ async function fetchLoginMultiUjian(username, password) {
         // =========================================================================
         // RENDER MODE SOAL PDF (DENGAN TOMBOL INTERAKTIF MENJODOHKAN)
         // =========================================================================
+        function togglePdfLockZoom(checked) {
+            isPdfZoomLocked = !!checked;
+            if (isPdfZoomLocked) {
+                simpanPdfZoomSaatIni();
+            }
+        }
+
+        function simpanPdfZoomSaatIni() {
+            const container = document.getElementById('pdf-canvas-container');
+            if (!container || !isPdfZoomLocked) return;
+            savedPdfZoomState[currentIndex] = {
+                scale: pdfZoomScale,
+                scrollLeft: container.scrollLeft,
+                scrollTop: container.scrollTop
+            };
+        }
+
+        function terapkanPdfZoom() {
+            const container = document.getElementById('pdf-canvas-container');
+            const canvas = document.getElementById('pdf-canvas');
+            const label = document.getElementById('pdf-zoom-label');
+            if (!container || !canvas) return;
+
+            const baseWidth = Math.max(260, container.clientWidth - 16);
+            canvas.style.width = `${Math.round(baseWidth * pdfZoomScale)}px`;
+            canvas.style.height = 'auto';
+            if (label) label.innerText = `${Math.round(pdfZoomScale * 100)}%`;
+        }
+
+        function ubahPdfZoom(delta) {
+            const container = document.getElementById('pdf-canvas-container');
+            if (!container) return;
+            const oldW = container.scrollWidth || 1;
+            const oldH = container.scrollHeight || 1;
+            const centerRatioX = (container.scrollLeft + container.clientWidth / 2) / oldW;
+            const centerRatioY = (container.scrollTop + container.clientHeight / 2) / oldH;
+
+            pdfZoomScale = Math.min(4.0, Math.max(1.0, Math.round((pdfZoomScale + delta) * 100) / 100));
+            terapkanPdfZoom();
+
+            container.scrollLeft = Math.max(0, centerRatioX * container.scrollWidth - container.clientWidth / 2);
+            container.scrollTop = Math.max(0, centerRatioY * container.scrollHeight - container.clientHeight / 2);
+            simpanPdfZoomSaatIni();
+        }
+
+        function resetPdfZoom() {
+            const container = document.getElementById('pdf-canvas-container');
+            pdfZoomScale = 1.0;
+            terapkanPdfZoom();
+            if (container) {
+                container.scrollLeft = 0;
+                container.scrollTop = 0;
+            }
+            simpanPdfZoomSaatIni();
+        }
+
+        // Listener Geser & Cubit 2 Jari (Pinch-to-Zoom) pada Kanvas PDF
+        (function initPdfPinchZoom() {
+            const container = document.getElementById('pdf-canvas-container');
+            if (!container) return;
+
+            let pinchStartDist = 0;
+            let pinchStartScale = 1.0;
+            let pinchRatioX = 0.5;
+            let pinchRatioY = 0.5;
+
+            container.addEventListener('scroll', () => {
+                if (!isModeCbt && !isModeGForm && isUjianActive && isPdfZoomLocked) {
+                    simpanPdfZoomSaatIni();
+                }
+            }, { passive: true });
+
+            container.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    pinchStartDist = Math.hypot(dx, dy);
+                    pinchStartScale = pdfZoomScale;
+
+                    const rect = container.getBoundingClientRect();
+                    const midX = ((e.touches[0].clientX + e.touches[1].clientX) / 2) - rect.left;
+                    const midY = ((e.touches[0].clientY + e.touches[1].clientY) / 2) - rect.top;
+                    pinchRatioX = (container.scrollLeft + midX) / (container.scrollWidth || 1);
+                    pinchRatioY = (container.scrollTop + midY) / (container.scrollHeight || 1);
+                }
+            }, { passive: true });
+
+            container.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 2 && pinchStartDist > 0) {
+                    e.preventDefault();
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const dist = Math.hypot(dx, dy);
+
+                    const nextScale = Math.min(4.0, Math.max(1.0, pinchStartScale * (dist / pinchStartDist)));
+                    pdfZoomScale = Math.round(nextScale * 100) / 100;
+                    terapkanPdfZoom();
+
+                    const rect = container.getBoundingClientRect();
+                    const midX = ((e.touches[0].clientX + e.touches[1].clientX) / 2) - rect.left;
+                    const midY = ((e.touches[0].clientY + e.touches[1].clientY) / 2) - rect.top;
+                    container.scrollLeft = Math.max(0, pinchRatioX * container.scrollWidth - midX);
+                    container.scrollTop = Math.max(0, pinchRatioY * container.scrollHeight - midY);
+                }
+            }, { passive: false });
+
+            container.addEventListener('touchend', () => {
+                if (pinchStartDist > 0) {
+                    pinchStartDist = 0;
+                    simpanPdfZoomSaatIni();
+                }
+            });
+        })();
+
         async function renderPdfModeSoal(soal) {
             let targetPage = (soal.page_number || 1) + manualPdfOffset;
             if (targetPage < 1) targetPage = 1;
             if (targetPage > pdfDoc.numPages) targetPage = pdfDoc.numPages;
             document.getElementById('pdf-page-indicator').innerText = `Hal. ${targetPage}`;
 
-            const page = await pdfDoc.getPage(targetPage);
-            const viewport = page.getViewport({ scale: 1.5 });
+            const container = document.getElementById('pdf-canvas-container');
             const canvas = document.getElementById('pdf-canvas');
-            const ctx = canvas.getContext('2d');
+            const pdfKey = `${targetPage}_${soal.x_percent || 0}_${soal.y_percent || 0}_${soal.width_percent || 100}_${soal.height_percent || 100}`;
+            const pageChanged = (pdfKey !== lastRenderedPdfKey);
+            const questionChanged = (lastPdfQuestionIndex !== currentIndex);
 
-            const x = ((soal.x_percent || 0) / 100) * viewport.width;
-            const y = ((soal.y_percent || 0) / 100) * viewport.height;
-            const w = ((soal.width_percent || 100) / 100) * viewport.width;
-            const h = ((soal.height_percent || 100) / 100) * viewport.height;
+            if (pageChanged) {
+                const page = await pdfDoc.getPage(targetPage);
+                // Render resolusi tinggi (2.2x) agar teks tetap tajam saat di-zoom hingga 400%
+                const viewport = page.getViewport({ scale: 2.2 });
+                const ctx = canvas.getContext('2d');
 
-            canvas.width = w; canvas.height = h;
-            await page.render({ canvasContext: ctx, viewport: viewport, transform: [1, 0, 0, 1, -x, -y] }).promise;
+                const x = ((soal.x_percent || 0) / 100) * viewport.width;
+                const y = ((soal.y_percent || 0) / 100) * viewport.height;
+                const w = ((soal.width_percent || 100) / 100) * viewport.width;
+                const h = ((soal.height_percent || 100) / 100) * viewport.height;
+
+                canvas.width = w;
+                canvas.height = h;
+                if (activePdfRenderTask) {
+                  try { activePdfRenderTask.cancel(); } catch (_) {}
+              }
+              activePdfRenderTask = page.render({ canvasContext: ctx, viewport: viewport, transform: [1, 0, 0, 1, -x, -y] });
+              try {
+                  await activePdfRenderTask.promise;
+                  lastRenderedPdfKey = pdfKey;
+              } catch (errRender) {
+                  if (errRender?.name !== 'RenderingCancelledException') throw errRender;
+              } finally {
+                  activePdfRenderTask = null;
+              }
+            }
+
+            if (questionChanged) {
+                lastPdfQuestionIndex = currentIndex;
+                if (isPdfZoomLocked) {
+                    const saved = savedPdfZoomState[currentIndex];
+                    if (saved) {
+                        pdfZoomScale = saved.scale || 1.0;
+                        terapkanPdfZoom();
+                        requestAnimationFrame(() => {
+                            container.scrollLeft = saved.scrollLeft || 0;
+                            container.scrollTop = saved.scrollTop || 0;
+                        });
+                    } else {
+                        // Pertahankan tingkat zoom terakhir agar siswa tidak perlu zoom ulang di soal baru
+                        terapkanPdfZoom();
+                        if (pageChanged) {
+                            container.scrollLeft = 0;
+                            container.scrollTop = 0;
+                        }
+                        simpanPdfZoomSaatIni();
+                    }
+                } else {
+                    pdfZoomScale = 1.0;
+                    terapkanPdfZoom();
+                    container.scrollLeft = 0;
+                    container.scrollTop = 0;
+                }
+            } else if (pageChanged) {
+                terapkanPdfZoom();
+            }
 
             const answerArea = document.getElementById('answer-area');
             answerArea.innerHTML = '';
@@ -2692,6 +2887,9 @@ async function fetchLoginMultiUjian(username, password) {
             const gformFooter = document.getElementById('gform-footer-bar');
             if (gformFooter) {
                 gformFooter.classList.toggle('hidden', (keyboardTerbuka || isGFormModeKetik) && isModeGForm);
+				if (!isModeCbt && !isModeGForm && isUjianActive && pdfDoc) {
+              terapkanPdfZoom();
+          }
             }
         }
 
