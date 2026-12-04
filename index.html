@@ -452,6 +452,25 @@
         </div>
     </div>
 
+<!-- MODAL KONFIRMASI SELESAI GOOGLE FORM (DENGAN KOTAK CENTANG) -->
+    <div id="modal-konfirmasi-gform" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-[145] p-4">
+        <div class="bg-white p-6 rounded-2xl w-full max-w-sm shadow-2xl">
+            <h2 id="lbl-gf-konf-judul" class="text-xl font-bold mb-2 text-purple-900">Akhiri Ujian Google Form?</h2>
+            <div class="bg-amber-50 border border-amber-400 text-amber-900 p-3 rounded-xl mb-3 text-xs font-bold leading-relaxed">
+                <p id="lbl-gf-konf-warn">⚠️ Pastikan Anda sudah menekan tombol KIRIM (Submit) di dalam formulir Google Form di atas terlebih dahulu!</p>
+            </div>
+            <p id="lbl-gf-konf-isi" class="text-gray-600 text-sm mb-4">Setelah konfirmasi, layar ujian akan ditutup dan sesi Anda tercatat selesai.</p>
+            <label class="flex items-start gap-2.5 mb-6 cursor-pointer bg-gray-50 p-3 rounded-lg border">
+                <input type="checkbox" id="checkbox-yakin-gform" class="mt-0.5 w-4 h-4 accent-green-600" onchange="toggleCheckboxGForm(this.checked)">
+                <span id="lbl-gf-konf-cek" class="text-xs font-semibold text-gray-700 leading-relaxed">Saya yakin sudah menekan tombol KIRIM (Submit) di Google Form.</span>
+            </label>
+            <div class="flex justify-end gap-2">
+                <button type="button" id="btn-batal-gform" onclick="tutupModalKonfirmasiGForm()" class="px-4 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-xl font-bold text-sm">Batal</button>
+                <button type="button" id="btn-yakin-selesai-gform" onclick="konfirmasiAkhirGForm()" class="px-5 py-2.5 bg-gray-400 text-white rounded-xl font-bold text-sm cursor-not-allowed" disabled>Ya, Selesai</button>
+            </div>
+        </div>
+    </div>
+	
     <!-- MODAL PERINGATAN PELANGGARAN KELUAR TAB / BROWSER -->
     <div id="modal-peringatan" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center z-[160] p-4">
         <div class="bg-white p-6 rounded-2xl w-full max-w-sm shadow-2xl border-t-4 border-red-600 text-center">
@@ -2712,12 +2731,47 @@ async function fetchLoginMultiUjian(username, password) {
         }
 		
 		function konfirmasiSelesaiGForm() {
-            const msg = isEn
-                ? "Have you clicked the SUBMIT button inside the Google Form? After confirming, you will exit the exam screen."
-                : "Apakah Anda sudah menekan tombol KIRIM (Submit) di dalam Google Form? Setelah konfirmasi, layar ujian akan ditutup.";
-            if (confirm(msg)) {
-                selesaikanUjianGForm('Normal');
+            document.getElementById('lbl-gf-konf-judul').innerText = isEn
+                ? 'Finish Google Form Exam?'
+                : 'Akhiri Ujian Google Form?';
+            document.getElementById('lbl-gf-konf-warn').innerText = isEn
+                ? '⚠️ Make sure you have already clicked SUBMIT inside the Google Form above first!'
+                : '⚠️ Pastikan Anda sudah menekan tombol KIRIM (Submit) di dalam formulir Google Form di atas terlebih dahulu!';
+            document.getElementById('lbl-gf-konf-isi').innerText = isEn
+                ? 'After confirming, the exam screen will be closed and your session will be marked as completed.'
+                : 'Setelah konfirmasi, layar ujian akan ditutup dan sesi Anda tercatat selesai.';
+            document.getElementById('lbl-gf-konf-cek').innerText = isEn
+                ? 'I confirm that I have clicked SUBMIT in the Google Form.'
+                : 'Saya yakin sudah menekan tombol KIRIM (Submit) di Google Form.';
+            document.getElementById('btn-batal-gform').innerText = isEn ? 'Cancel' : 'Batal';
+            document.getElementById('btn-yakin-selesai-gform').innerText = isEn ? 'Yes, Finish' : 'Ya, Selesai';
+
+            document.getElementById('checkbox-yakin-gform').checked = false;
+            toggleCheckboxGForm(false);
+            document.getElementById('modal-konfirmasi-gform').classList.remove('hidden');
+        }
+
+        function toggleCheckboxGForm(isChecked) {
+            const btn = document.getElementById('btn-yakin-selesai-gform');
+            if (!btn) return;
+            if (isChecked) {
+                btn.disabled = false;
+                btn.className = 'px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold text-sm cursor-pointer shadow';
+            } else {
+                btn.disabled = true;
+                btn.className = 'px-5 py-2.5 bg-gray-400 text-white rounded-xl font-bold text-sm cursor-not-allowed';
             }
+        }
+
+        function tutupModalKonfirmasiGForm() {
+            document.getElementById('modal-konfirmasi-gform').classList.add('hidden');
+            document.getElementById('checkbox-yakin-gform').checked = false;
+            toggleCheckboxGForm(false);
+        }
+
+        function konfirmasiAkhirGForm() {
+            document.getElementById('modal-konfirmasi-gform').classList.add('hidden');
+            selesaikanUjianGForm('Normal');
         }
 
         async function selesaikanUjianGForm(alasanKumpul = 'Normal') {
