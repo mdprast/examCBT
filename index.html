@@ -256,7 +256,7 @@
             <div class="w-full lg:w-[70%] bg-white rounded-xl shadow-sm flex flex-col flex-1 border border-gray-200 overflow-hidden">
                 
                 <!-- Area Soal yang Bisa Di-scroll (Sisa Layar) -->
-                <div class="flex-1 overflow-y-auto p-3 sm:p-4 pb-40">
+                <div id="ujian-soal-scroll" class="flex-1 overflow-y-auto p-3 sm:p-4 pb-4">
                     <!-- Header Soal -->
                     <div class="flex justify-between items-center mb-2 bg-blue-900 text-white px-3.5 py-2 rounded-lg flex-shrink-0">
                         <div id="pdf-page-controls" class="flex items-center space-x-1.5">
@@ -290,9 +290,9 @@
                     <div id="native-cbt-container" class="hidden w-full space-y-3 cbt-scale-content"></div>
                 </div>
 
-                <!-- STICKY FOOTER: Tombol Navigasi Bawah Terkunci (Tidak ikut ter-scroll) -->
-                <div class="bg-white border-t border-gray-200 p-3 sm:px-4 flex justify-between items-center flex-shrink-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-                    <button type="button" id="btn-prev" class="bg-gray-200 text-gray-800 px-3 sm:px-6 py-2.5 rounded-lg font-bold hover:bg-gray-300 text-sm">&laquo; <span class="hidden sm:inline">Sebelumnya</span></button>
+               <!-- STICKY FOOTER: Tombol Navigasi Bawah Terkunci (Tidak ikut ter-scroll) -->
+                <div id="ujian-nav-footer" class="bg-white border-t border-gray-200 p-3 sm:px-4 flex justify-between items-center flex-shrink-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+                <button type="button" id="btn-prev" class="bg-gray-200 text-gray-800 px-3 sm:px-6 py-2.5 rounded-lg font-bold hover:bg-gray-300 text-sm">&laquo; <span class="hidden sm:inline">Sebelumnya</span></button>
                     <button type="button" onclick="bukaModalPetaMobile()" class="lg:hidden bg-gray-700 hover:bg-gray-800 text-white px-4 py-2.5 rounded-lg font-bold text-xs shadow-sm">🗺️ Peta Soal</button>
                     <button type="button" id="btn-next" class="bg-blue-600 text-white px-4 sm:px-6 py-2.5 rounded-lg font-bold shadow hover:bg-blue-700 text-sm"><span class="hidden sm:inline">Selanjutnya</span> &raquo;</button>
                 </div>
@@ -2346,22 +2346,23 @@ async function fetchLoginMultiUjian(username, password) {
                 rowChar.appendChild(btnDel);
                 wrap.appendChild(rowChar);
                 answerArea.appendChild(wrap);
-            } else {
+           } else {
                 const isUraian = type === "uraian";
                 const input = document.createElement(isUraian ? 'textarea' : 'input');
-                input.className = "w-full border p-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50";
+                input.className = "w-full border p-2.5 sm:p-3 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 text-sm";
                 input.placeholder = isUraian ? "Ketik Uraian..." : "Ketik Jawaban Singkat...";
-                if (isUraian) input.rows = 3;
+                if (isUraian) input.rows = window.innerWidth < 1024 ? 2 : 3;
                 input.value = soal.jawabanSiswa;
                 input.oninput = (e) => simpanTeksLangsungCbt(isUraian ? e.target.value : e.target.value.toUpperCase());
-                
-                // Tambahan: Auto-scroll ke tengah layar saat keyboard muncul (Delay 350ms agar animasi selesai)
+
                 input.addEventListener('focus', function() {
                     setTimeout(() => {
-                        this.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }, 350);
+                        sesuaikanTinggiViewportKeyboard();
+                        const scrUjian = document.getElementById('screen-ujian');
+                        if (scrUjian && window.innerWidth < 1024) scrUjian.scrollTop = 0;
+                    }, 150);
                 });
-                
+
                 answerArea.appendChild(input);
             }
         }
@@ -2917,33 +2918,98 @@ async function fetchLoginMultiUjian(username, password) {
             setModeKetikGForm(!isGFormModeKetik);
         }
 
+        let lastAppliedViewportH = 0;
+        let footerShowTimer = null;
+        let pdfZoomResizeTimer = null;
+
         function sesuaikanTinggiViewportKeyboard() {
             const vv = window.visualViewport;
-            const tinggiLayar = vv ? vv.height : window.innerHeight;
+            const tinggiLayar = Math.round(vv ? vv.height : window.innerHeight);
 
             if (tinggiLayar > maxViewportHeight) {
                 maxViewportHeight = tinggiLayar;
             }
 
-            document.body.style.height = tinggiLayar + 'px';
-            if (window.scrollY > 0) window.scrollTo(0, 0);
+            if (Math.abs(lastAppliedViewportH - tinggiLayar) > 2) {
+                lastAppliedViewportH = tinggiLayar;
+                requestAnimationFrame(() => {
+                    document.body.style.height = tinggiLayar + 'px';
+                    if (window.scrollY > 0) window.scrollTo(0, 0);
+                });
+            }
 
             const keyboardTerbuka = isPerangkatSentuh && ((maxViewportHeight - tinggiLayar) > 140);
+            const isMobileLayout = window.innerWidth < 1024;
+            const isPdfTypingMobile = keyboardTerbuka && isMobileLayout && isUjianActive && !isModeCbt && !isModeGForm;
+
             const screenGf = document.getElementById('screen-gform');
             if (screenGf) {
                 screenGf.style.paddingBottom = (isGFormModeKetik && isModeGForm)
                     ? `${Math.round(tinggiLayar * (keyboardTerbuka ? 0.28 : 0.45))}px`
                     : '0px';
             }
+
             const gformFooter = document.getElementById('gform-footer-bar');
-            if (gformFooter) {
-                gformFooter.classList.toggle('hidden', (keyboardTerbuka || isGFormModeKetik) && isModeGForm);
-				if (!isModeCbt && !isModeGForm && isUjianActive && pdfDoc) {
-              terapkanPdfZoom();
-          }
+            const ujianFooter = document.getElementById('ujian-nav-footer');
+            const pdfToolbar = document.getElementById('pdf-zoom-toolbar');
+            const lblJawaban = document.getElementById('lbl-input-jawaban');
+            const rightCard = document.getElementById('right-answer-card');
+            const pdfBox = document.getElementById('pdf-canvas-container');
+            const soalScroll = document.getElementById('ujian-soal-scroll');
+
+            if (keyboardTerbuka || (isGFormModeKetik && isModeGForm)) {
+                if (footerShowTimer) {
+                    clearTimeout(footerShowTimer);
+                    footerShowTimer = null;
+                }
+                if (gformFooter && isModeGForm) gformFooter.classList.add('hidden');
+                if (ujianFooter && isUjianActive && isMobileLayout) ujianFooter.classList.add('hidden');
+
+                if (isPdfTypingMobile) {
+                    if (pdfToolbar) pdfToolbar.classList.add('hidden');
+                    if (lblJawaban) lblJawaban.classList.add('hidden');
+                    if (rightCard) {
+                        rightCard.classList.remove('p-4');
+                        rightCard.classList.add('p-2');
+                    }
+                    if (soalScroll) {
+                        soalScroll.classList.remove('p-3', 'sm:p-4');
+                        soalScroll.classList.add('p-1.5');
+                    }
+                    if (pdfBox) {
+                        const tinggiPdfBaru = Math.max(150, tinggiLayar - 185);
+                        pdfBox.style.height = tinggiPdfBaru + 'px';
+                    }
+                }
+            } else {
+                // Tunda 180ms sebelum memunculkan kembali footer agar tidak berkedip saat animasi keyboard turun
+                if (footerShowTimer) clearTimeout(footerShowTimer);
+                footerShowTimer = setTimeout(() => {
+                    if (gformFooter) gformFooter.classList.remove('hidden');
+                    if (ujianFooter) ujianFooter.classList.remove('hidden');
+                    if (pdfToolbar && !isModeCbt && !isModeGForm) pdfToolbar.classList.remove('hidden');
+                    if (lblJawaban) lblJawaban.classList.remove('hidden');
+                    if (rightCard) {
+                        rightCard.classList.remove('p-2');
+                        rightCard.classList.add('p-4');
+                    }
+                    if (soalScroll) {
+                        soalScroll.classList.remove('p-1.5');
+                        soalScroll.classList.add('p-3', 'sm:p-4');
+                    }
+                    if (pdfBox) pdfBox.style.height = '';
+                    footerShowTimer = null;
+                }, 180);
+            }
+
+            if (!isModeCbt && !isModeGForm && isUjianActive && pdfDoc) {
+                if (pdfZoomResizeTimer) clearTimeout(pdfZoomResizeTimer);
+                pdfZoomResizeTimer = setTimeout(() => {
+                    terapkanPdfZoom();
+                }, 120);
             }
         }
-
+		
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', sesuaikanTinggiViewportKeyboard);
             window.visualViewport.addEventListener('scroll', () => {
