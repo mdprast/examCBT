@@ -858,9 +858,9 @@
         document.addEventListener("visibilitychange", () => {
             if (document.hidden && isUjianActive && !isSubmitting && isWaktuUjianMasihAktif()) {
                 pelanggaranCount++;
-                if (isModeGForm && isLoginMode && idPesertaLogin) {
-                    updateStatusPesertaServer(idPesertaLogin, 'Sedang Ujian', pelanggaranCount, 'Normal');
-                }
+                document.addEventListener("visibilitychange", () => {
+            if (document.hidden && isUjianActive && !isSubmitting && isWaktuUjianMasihAktif()) {
+                pelanggaranCount++;
                 if (pelanggaranCount >= 3) {
                     document.getElementById('modal-peringatan').classList.add('hidden');
                     if (isModeGForm) {
