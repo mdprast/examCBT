@@ -39,26 +39,26 @@
     <!-- OVERLAY KECERAHAN LAYAR (BRIGHTNESS FILTER) -->
     <div id="brightness-overlay" class="pointer-events-none fixed inset-0 bg-black z-[200] transition-opacity duration-150" style="opacity: 0;"></div>
 
-    <!-- TOP STATUS BAR (BRIGHTNESS DI PALING KIRI + ZOOM TEKS DI KIRI WAKTU) -->
-    <div id="status-bar" class="bg-blue-700 text-white px-3 py-2 flex justify-between items-center text-xs font-bold shadow-md z-50 flex-shrink-0">
-        <!-- Kelompok Kiri: Brightness Paling Kiri + Sinyal & Baterai -->
-        <div class="flex items-center space-x-2.5">
-            <div class="flex items-center bg-black/25 rounded-lg px-1.5 py-0.5 space-x-1">
-                <button type="button" onclick="ubahBrightness(-0.1)" class="px-1.5 py-0.5 hover:bg-white/20 rounded" title="Redupkan Layar">➖</button>
+   <!-- TOP STATUS BAR (RINGKAS 1 BARIS UNTUK SEMUA MODE) -->
+    <div id="status-bar" class="bg-blue-700 text-white px-2 sm:px-3 py-1.5 flex justify-between items-center text-[10px] sm:text-xs font-bold shadow-md z-50 flex-shrink-0 gap-1">
+        <!-- Kelompok Kiri: Brightness + Sinyal & Baterai -->
+        <div class="flex items-center space-x-1.5 sm:space-x-2.5 min-w-0">
+            <div class="flex items-center bg-black/25 rounded-md px-1 py-0.5 space-x-0.5 flex-shrink-0">
+                <button type="button" onclick="ubahBrightness(-0.1)" class="px-1 hover:bg-white/20 rounded" title="Redupkan Layar">➖</button>
                 <span>☀️</span>
-                <button type="button" onclick="ubahBrightness(0.1)" class="px-1.5 py-0.5 hover:bg-white/20 rounded" title="Terangkan Layar">➕</button>
+                <button type="button" onclick="ubahBrightness(0.1)" class="px-1 hover:bg-white/20 rounded" title="Terangkan Layar">➕</button>
             </div>
-            <span id="network-status">📶 Online</span>
-            <span id="battery-status">🔋 100%</span>
+            <span id="network-status" class="whitespace-nowrap">📶 Online</span>
+            <span id="battery-status" class="whitespace-nowrap">🔋100%</span>
         </div>
 
-        <!-- Kelompok Kanan: Tombol Zoom Teks (Khusus Native CBT) + Timer Waktu + Bahasa -->
-        <div class="flex items-center space-x-2">
-            <button type="button" id="btn-toggle-zoom" onclick="toggleZoomSlider()" class="hidden bg-white/20 hover:bg-white/30 border border-white/40 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">
-                🔍 Aa <span id="label-zoom-persen">100%</span>
+        <!-- Kelompok Kanan: Tombol Zoom Teks (Native CBT) + Timer Waktu + Bahasa -->
+        <div class="flex items-center space-x-1.5 sm:space-x-2 flex-shrink-0">
+            <button type="button" id="btn-toggle-zoom" onclick="toggleZoomSlider()" class="hidden whitespace-nowrap bg-white/20 hover:bg-white/30 border border-white/40 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-extrabold transition">
+                🔍Aa <span id="label-zoom-persen">100%</span>
             </button>
-            <div id="timer-display" class="hidden text-base sm:text-lg font-black tracking-wider bg-blue-900/60 px-2.5 py-0.5 rounded-lg">⏳ --:--</div>
-            <button type="button" id="btn-lang-toggle" onclick="toggleLanguage()" class="bg-blue-100 text-blue-900 px-3 py-1 rounded-full font-extrabold text-xs shadow-sm">
+            <div id="timer-display" class="hidden whitespace-nowrap text-xs sm:text-base font-black tracking-wide bg-blue-900/60 px-2 py-0.5 rounded-md">⏳ --:--</div>
+            <button type="button" id="btn-lang-toggle" onclick="toggleLanguage()" class="whitespace-nowrap bg-blue-100 text-blue-900 px-2.5 py-0.5 rounded-full font-extrabold text-[11px] shadow-sm">
                 🇮🇩 ID
             </button>
         </div>
@@ -249,73 +249,66 @@
     <!-- =================================================================== -->
     <!-- SCREEN 3: LAYAR UJIAN AKTIF (RESPONSIF MOBILE & PC)                 -->
     <!-- =================================================================== -->
-    <div id="screen-ujian" class="hidden-screen flex-1 overflow-y-auto overflow-x-hidden p-2 sm:p-4">
-        <div class="flex flex-col lg:flex-row h-full gap-4 w-full min-h-max">
+    <div id="screen-ujian" class="hidden-screen flex-1 min-h-0 flex flex-col overflow-hidden p-1.5 sm:p-3 gap-2">
+        <!-- AREA UTAMA: SOAL (KIRI/ATAS) & INPUT JAWABAN (KANAN/BAWAH) -->
+        <div class="flex-1 min-h-0 flex flex-col lg:flex-row gap-2 sm:gap-3 w-full overflow-hidden">
 
             <!-- KOLOM KIRI (70% PC, 100% MOBILE): AREA SOAL -->
-            <div class="w-full lg:w-[70%] bg-white rounded-xl shadow-sm flex flex-col flex-1 border border-gray-200 overflow-hidden">
+            <div class="w-full lg:w-[70%] bg-white rounded-xl shadow-sm flex flex-col flex-1 min-h-0 border border-gray-200 overflow-hidden">
                 
-                <!-- Area Soal yang Bisa Di-scroll (Sisa Layar) -->
-                <div id="ujian-soal-scroll" class="flex-1 overflow-y-auto p-3 sm:p-4 pb-4">
-                    <!-- Header Soal -->
-                    <div class="flex justify-between items-center mb-2 bg-blue-900 text-white px-3.5 py-2 rounded-lg flex-shrink-0">
-                        <div id="pdf-page-controls" class="flex items-center space-x-1.5">
-                            <button type="button" id="btn-pdf-prev" class="bg-blue-700 hover:bg-blue-600 px-2.5 py-1 rounded text-xs font-bold">&lt; Hal</button>
-                            <span id="pdf-page-indicator" class="text-xs font-bold px-1">Hal. 1</span>
-                            <button type="button" id="btn-pdf-next" class="bg-blue-700 hover:bg-blue-600 px-2.5 py-1 rounded text-xs font-bold">Hal &gt;</button>
-                        </div>
-                        <span id="soal-indicator" class="font-black text-sm sm:text-base tracking-wide">SOAL NO. 1</span>
-                        <span id="poin-indicator" class="text-[11px] bg-blue-700 px-2.5 py-0.5 rounded font-bold">Poin: +1</span>
+                <!-- Header Soal Terkunci di Atas (Tidak Ikut Ter-scroll) -->
+                <div class="flex justify-between items-center bg-blue-900 text-white px-2.5 py-1.5 gap-1.5 flex-shrink-0">
+                    <div id="pdf-page-controls" class="flex items-center bg-blue-800 rounded-md overflow-hidden border border-blue-600/70 flex-shrink-0">
+                        <button type="button" id="btn-pdf-prev" class="hover:bg-blue-700 px-2 py-1 text-xs font-black">&lt;</button>
+                        <span id="pdf-page-indicator" class="text-[11px] font-bold px-1.5 whitespace-nowrap">Hal. 1</span>
+                        <button type="button" id="btn-pdf-next" class="hover:bg-blue-700 px-2 py-1 text-xs font-black">&gt;</button>
                     </div>
-
-                    <!-- BILAH KONTROL ZOOM & LOCK ZOOM (KHUSUS MODE PDF) -->
-                    <div id="pdf-zoom-toolbar" class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 mb-2">
-                        <div class="flex items-center space-x-1">
-                            <button type="button" onclick="ubahPdfZoom(-0.25)" class="bg-white hover:bg-slate-200 border border-slate-300 text-slate-800 font-black text-xs px-2.5 py-1 rounded shadow-sm">➖</button>
-                            <button type="button" onclick="resetPdfZoom()" id="pdf-zoom-label" class="bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-black text-xs px-2.5 py-1 rounded min-w-[54px] text-center" title="Ketuk untuk reset 100%">100%</button>
-                            <button type="button" onclick="ubahPdfZoom(0.25)" class="bg-white hover:bg-slate-200 border border-slate-300 text-slate-800 font-black text-xs px-2.5 py-1 rounded shadow-sm">➕</button>
-                        </div>
-                        <label class="inline-flex items-center space-x-1.5 cursor-pointer select-none bg-white border border-slate-300 px-2.5 py-1 rounded-lg shadow-sm">
-                            <input type="checkbox" id="chk-pdf-lock-zoom" class="w-4 h-4 accent-blue-600 cursor-pointer" checked onchange="togglePdfLockZoom(this.checked)">
-                            <span class="text-[11px] font-extrabold text-slate-800">🔒 Lock Zoom</span>
+                    <span id="soal-indicator" class="font-black text-xs sm:text-sm tracking-wide truncate text-center">SOAL NO. 1</span>
+                    <div class="flex items-center space-x-1.5 flex-shrink-0">
+                        <label id="pdf-lock-zoom-wrap" class="inline-flex items-center space-x-1 cursor-pointer select-none bg-blue-800 hover:bg-blue-700 border border-blue-500/70 px-2 py-1 rounded-md">
+                            <input type="checkbox" id="chk-pdf-lock-zoom" class="w-3.5 h-3.5 accent-sky-400 cursor-pointer" checked onchange="togglePdfLockZoom(this.checked)">
+                            <span class="text-[10px] font-extrabold text-white whitespace-nowrap">🔒 Lock</span>
                         </label>
+                        <span id="poin-indicator" class="text-[10px] sm:text-[11px] bg-blue-700 px-2 py-1 rounded font-bold whitespace-nowrap">Poin: +1</span>
                     </div>
+                </div>
 
-                    <!-- WADAH 1: KANVAS MODE PDF -->
-                    <div id="pdf-canvas-container" class="bg-gray-200/80 rounded-lg mb-2 overflow-auto block p-2 relative h-[52vh] sm:h-[58vh] lg:h-[66vh] border border-gray-300">
+                <!-- Area Konten Soal (Memenuhi Sisa Tinggi Secara Otomatis) -->
+                <div id="ujian-soal-scroll" class="flex-1 min-h-0 flex flex-col overflow-y-auto p-1.5 sm:p-3">
+                    <!-- WADAH 1: KANVAS MODE PDF (PINCH ZOOM) -->
+                    <div id="pdf-canvas-container" class="flex-1 min-h-0 bg-gray-200/80 rounded-lg overflow-auto block p-1.5 relative border border-gray-300">
                         <canvas id="pdf-canvas" class="border border-gray-300 shadow-sm rounded bg-white"></canvas>
                     </div>
 
                     <!-- WADAH 2: LEMBAR INTERAKTIF MODE NATIVE CBT -->
-                    <div id="native-cbt-container" class="hidden w-full space-y-3 cbt-scale-content"></div>
-                </div>
-
-               <!-- STICKY FOOTER: Tombol Navigasi Bawah Terkunci (Tidak ikut ter-scroll) -->
-                <div id="ujian-nav-footer" class="bg-white border-t border-gray-200 p-3 sm:px-4 flex justify-between items-center flex-shrink-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-                <button type="button" id="btn-prev" class="bg-gray-200 text-gray-800 px-3 sm:px-6 py-2.5 rounded-lg font-bold hover:bg-gray-300 text-sm">&laquo; <span class="hidden sm:inline">Sebelumnya</span></button>
-                    <button type="button" onclick="bukaModalPetaMobile()" class="lg:hidden bg-gray-700 hover:bg-gray-800 text-white px-4 py-2.5 rounded-lg font-bold text-xs shadow-sm">🗺️ Peta Soal</button>
-                    <button type="button" id="btn-next" class="bg-blue-600 text-white px-4 sm:px-6 py-2.5 rounded-lg font-bold shadow hover:bg-blue-700 text-sm"><span class="hidden sm:inline">Selanjutnya</span> &raquo;</button>
+                    <div id="native-cbt-container" class="hidden w-full space-y-3 pb-4 cbt-scale-content"></div>
                 </div>
             </div>
 
             <!-- KOLOM KANAN (30% PC, 100% MOBILE): AREA JAWABAN (PDF) & PETA SOAL -->
-            <div class="w-full lg:w-[30%] flex flex-col gap-3 flex-shrink-0">
+            <div id="ujian-right-col" class="w-full lg:w-[30%] flex flex-col gap-2.5 flex-shrink-0">
                 <!-- Panel Input Jawaban Khusus Mode PDF -->
-                <div id="right-answer-card" class="bg-white rounded-xl shadow-sm p-4 flex flex-col justify-center border-t-4 border-blue-600">
-                    <h3 id="lbl-input-jawaban" class="font-bold text-gray-800 text-center mb-3 text-sm uppercase tracking-wider">Input Jawaban</h3>
+                <div id="right-answer-card" class="bg-white rounded-xl shadow-sm p-2.5 sm:p-4 flex flex-col justify-center border-t-4 border-blue-600">
+                    <h3 id="lbl-input-jawaban" class="hidden lg:block font-bold text-gray-800 text-center mb-3 text-sm uppercase tracking-wider">Input Jawaban</h3>
                     <div id="answer-area" class="w-full"></div>
                 </div>
 
-                <!-- Panel Peta Soal (Disembunyikan di HP, digantikan Modal Peta) -->
-                <div class="hidden lg:flex bg-white rounded-xl shadow-sm p-4 flex-col border-t-4 border-emerald-500 max-h-[400px]">
-                    <div class="flex justify-between items-center mb-3 border-b pb-2">
+                <!-- Panel Peta Soal (Khusus PC/Layar Besar) -->
+                <div class="hidden lg:flex bg-white rounded-xl shadow-sm p-4 flex-col border-t-4 border-emerald-500 flex-1 min-h-0 overflow-hidden">
+                    <div class="flex justify-between items-center mb-3 border-b pb-2 flex-shrink-0">
                         <h3 id="lbl-peta-soal" class="font-bold text-gray-800 text-sm">Peta Nomor Soal</h3>
                         <span id="stat-terjawab" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">0/0 Terjawab</span>
                     </div>
                     <div id="grid-map" class="grid grid-cols-5 gap-2 overflow-y-auto content-start pb-2"></div>
                 </div>
             </div>
+        </div>
 
+        <!-- STICKY FOOTER PALING BAWAH (SEJAJAR DENGAN TAMPILAN ANDROID) -->
+        <div id="ujian-nav-footer" class="bg-white border border-gray-200 rounded-xl px-3 py-2 flex justify-between items-center flex-shrink-0 shadow-sm">
+            <button type="button" id="btn-prev" class="bg-gray-200 text-gray-800 px-4 sm:px-6 py-2 rounded-lg font-bold hover:bg-gray-300 text-sm">&laquo; <span class="hidden sm:inline">Sebelumnya</span></button>
+            <button type="button" onclick="bukaModalPetaMobile()" class="lg:hidden bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg font-bold text-xs shadow-sm">🗺️ Peta Soal</button>
+            <button type="button" id="btn-next" class="bg-blue-600 text-white px-4 sm:px-6 py-2 rounded-lg font-bold shadow hover:bg-blue-700 text-sm"><span class="hidden sm:inline">Selanjutnya</span> &raquo;</button>
         </div>
     </div>
     
@@ -323,37 +316,29 @@
     <!-- SCREEN 3B: LAYAR UJIAN GOOGLE FORM TERINTEGRASI (MODE EXAMBRO WEB)  -->
     <!-- =================================================================== -->
     <div id="screen-gform" class="hidden-screen flex-1 min-h-0 flex flex-col overflow-hidden bg-slate-100">
-<!-- Header Ringkas Google Form -->
-        <div class="bg-purple-800 text-white px-3 py-2 flex justify-between items-center flex-shrink-0 shadow gap-2">
+        <!-- Header Ringkas Google Form -->
+        <div class="bg-purple-800 text-white px-3 py-1.5 flex justify-between items-center flex-shrink-0 shadow gap-2">
             <div class="truncate flex-1">
                 <span class="text-[10px] font-black bg-purple-600 px-2 py-0.5 rounded uppercase mr-1">🌐 GFORM</span>
                 <span id="gform-header-judul" class="font-bold text-xs sm:text-sm">Ujian Google Form</span>
                 <span id="gform-header-mapel" class="text-xs opacity-80 ml-1"></span>
             </div>
-            <div class="flex items-center space-x-1.5 flex-shrink-0">
-                <button type="button" id="btn-mode-ketik-gform" onclick="toggleModeKetikGForm()" class="lg:hidden bg-amber-400 hover:bg-amber-500 text-slate-900 text-[11px] font-black px-2.5 py-1 rounded-lg whitespace-nowrap shadow-sm">
-                    ⌨️ Naikkan
-                </button>
-                <button type="button" onclick="muatUlangIframeGForm()" class="bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg whitespace-nowrap">
-                    🔄 Muat Ulang
-                </button>
-            </div>
+            <button type="button" onclick="muatUlangIframeGForm()" class="bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg whitespace-nowrap flex-shrink-0">
+                🔄 Muat Ulang
+            </button>
         </div>
 
         <!-- Peringatan Khusus Jika Guru Memakai Link Pendek forms.gle -->
-        <div id="gform-warn-shortlink" class="hidden bg-amber-100 border-b border-amber-300 text-amber-900 px-4 py-2 text-xs font-semibold text-center flex-shrink-0">
-            ⚠️ Link pendek <b>forms.gle</b> sering diblokir browser di dalam bingkai. Jika halaman kosong, minta Guru mengganti link ke format lengkap <b>docs.google.com/forms/d/e/.../viewform</b> atau gunakan aplikasi Android Exam-CBT.
+        <div id="gform-warn-shortlink" class="hidden bg-amber-100 border-b border-amber-300 text-amber-900 px-3 py-1.5 text-xs font-semibold text-center flex-shrink-0">
+            ⚠️ Link pendek <b>forms.gle</b> sering diblokir browser. Gunakan format lengkap <b>docs.google.com/forms/d/e/.../viewform</b>.
         </div>
 
         <!-- Iframe Google Form -->
         <iframe id="gform-iframe" src="about:blank" class="w-full flex-1 min-h-0 border-0 bg-white"></iframe>
 
-        <!-- Footer Bar Konfirmasi Selesai -->
-        <div id="gform-footer-bar" class="bg-white border-t border-gray-200 px-4 py-3 flex flex-col sm:flex-row justify-between items-center gap-2 flex-shrink-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.06)]">
-            <p id="lbl-gform-footer-hint" class="text-xs text-gray-600 font-semibold text-center sm:text-left">
-                ℹ️ Setelah menekan tombol <b>Kirim (Submit)</b> di dalam formulir di atas, tekan tombol selesai di samping.
-            </p>
-            <button type="button" id="btn-selesai-gform" onclick="konfirmasiSelesaiGForm()" class="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow transition whitespace-nowrap">
+        <!-- Footer Ringkas (Hanya Tombol Selesai) -->
+        <div id="gform-footer-bar" class="bg-white border-t border-gray-200 px-3 py-2 flex justify-center sm:justify-end items-center flex-shrink-0 shadow-[0_-2px_6px_-1px_rgba(0,0,0,0.06)]">
+            <button type="button" id="btn-selesai-gform" onclick="konfirmasiSelesaiGForm()" class="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white font-bold px-5 py-2 rounded-xl text-xs sm:text-sm shadow transition whitespace-nowrap">
                 ✅ Saya Sudah Kirim Form (Selesai)
             </button>
         </div>
@@ -527,7 +512,26 @@
         let pdfDoc = null, soalList = [], currentIndex = 0, sisaWaktu = 0, timerInterval = null, countdownJadwalInterval = null;
         let isUjianActive = false, isSubmitting = false, manualPdfOffset = 0, waktuMulaiMillis = 0;
         let pelanggaranCount = 0;
+		let screenWakeLock = null;
 
+        async function aktifkanWakeLock() {
+            if (!('wakeLock' in navigator)) return;
+            try {
+                if (screenWakeLock) return;
+                screenWakeLock = await navigator.wakeLock.request('screen');
+                screenWakeLock.addEventListener('release', () => {
+                    screenWakeLock = null;
+                });
+            } catch (_) {}
+        }
+
+        async function lepaskanWakeLock() {
+            if (!screenWakeLock) return;
+            try {
+                await screenWakeLock.release();
+            } catch (_) {}
+            screenWakeLock = null;
+        }
         // Populate dropdown No. Absen 1 - 40
         const absenSelect = document.getElementById('absen-input');
         for (let i = 1; i <= 40; i++) {
@@ -736,10 +740,7 @@
                 : (isEn ? '💾 Save Submission Receipt Image' : '💾 Simpan Gambar Bukti Ujian');
             document.getElementById('btn-kembali-daftar-ujian').innerText = isEn ? '📋 Back to Exam List' : '📋 Kembali ke Daftar Ujian';
             document.getElementById('btn-logout-selesai').innerText = isEn ? 'Logout & Exit App' : 'Logout & Keluar Aplikasi';
-			document.getElementById('lbl-gform-footer-hint').innerHTML = isEn
-                ? 'ℹ️ After clicking <b>Submit</b> inside the form above, click the finish button beside.'
-                : 'ℹ️ Setelah menekan tombol <b>Kirim (Submit)</b> di dalam formulir di atas, tekan tombol selesai di samping.';
-            document.getElementById('btn-selesai-gform').innerText = isEn
+			document.getElementById('btn-selesai-gform').innerText = isEn
                 ? '✅ I Have Submitted Form (Finish)'
                 : '✅ Saya Sudah Kirim Form (Selesai)';
             // Render ulang kartu daftar ujian agar badge & tombol langsung berganti bahasa
@@ -874,7 +875,11 @@
         // =========================================================================
         // DETEKSI 3X PINDAH TAB / MINIMIZE BROWSER -> OTOMATIS KUMPULKAN / HENTIKAN
         // =========================================================================
-        document.addEventListener("visibilitychange", () => {
+       document.addEventListener("visibilitychange", () => {
+            if (!document.hidden && isUjianActive && !isSubmitting) {
+                aktifkanWakeLock();
+                return;
+            }
             if (document.hidden && isUjianActive && !isSubmitting && isWaktuUjianMasihAktif()) {
                 pelanggaranCount++;
                 if (pelanggaranCount >= 3) {
@@ -901,7 +906,7 @@
 
         function tutupModalPeringatan() {
             document.getElementById('modal-peringatan').classList.add('hidden');
-            if (!(isModeGForm && isPerangkatSentuh) && document.documentElement.requestFullscreen) {
+            if (document.documentElement.requestFullscreen) {
                 document.documentElement.requestFullscreen().catch(()=>{});
             }
         }
@@ -910,7 +915,7 @@
         // FULLSCREEN LOCK (MENCEGAH SISWA KELUAR DARI LAYAR PENUH)
         // =========================================================================
         document.addEventListener('fullscreenchange', () => {
-            if (isUjianActive && !isSubmitting && isWaktuUjianMasihAktif() && !(isModeGForm && isPerangkatSentuh)) {
+            if (isUjianActive && !isSubmitting && isWaktuUjianMasihAktif()) {
                 if (!document.fullscreenElement) {
                     document.getElementById('lbl-fs-judul').innerText = isEn ? "Exam in Progress!" : "Ujian Berlangsung!";
                     document.getElementById('lbl-fs-desc').innerText = isEn
@@ -1407,7 +1412,7 @@ async function fetchLoginMultiUjian(username, password) {
             lastRenderedPdfKey = '';
             lastPdfQuestionIndex = -1;
             document.getElementById('gform-iframe').src = 'about:blank';
-			setModeKetikGForm(false);
+			lepaskanWakeLock();
             document.getElementById('score-container').classList.add('hidden');
             document.getElementById('btn-simpan-skor').classList.add('hidden');
             document.getElementById('msg-boleh-keluar').classList.add('hidden');
@@ -1537,10 +1542,10 @@ async function fetchLoginMultiUjian(username, password) {
                         if (timerInterval) clearInterval(timerInterval);
                         sisaWaktu = 0;
                     }
-                    setModeKetikGForm(false);
-                    if (!isPerangkatSentuh && document.documentElement.requestFullscreen) {
-                        document.documentElement.requestFullscreen().catch(()=>{});
-                    }
+                    aktifkanWakeLock();
+                 if (document.documentElement.requestFullscreen) {
+                     document.documentElement.requestFullscreen().catch(()=>{});
+                 }
                 } catch (errGf) {
                     btnMulai.innerText = teksAsli;
                     btnMulai.disabled = false;
@@ -1650,10 +1655,12 @@ async function fetchLoginMultiUjian(username, password) {
                     }
 
                     document.getElementById('pdf-page-controls').classList.add('hidden');
-					document.getElementById('pdf-zoom-toolbar').classList.add('hidden');
-                    document.getElementById('pdf-canvas-container').classList.add('hidden');
-                    document.getElementById('right-answer-card').classList.add('hidden');
-                    document.getElementById('native-cbt-container').classList.remove('hidden');
+               document.getElementById('pdf-lock-zoom-wrap').classList.add('hidden');
+               document.getElementById('poin-indicator').classList.remove('hidden');
+               document.getElementById('pdf-canvas-container').classList.add('hidden');
+               document.getElementById('right-answer-card').classList.add('hidden');
+               document.getElementById('ujian-right-col').className = 'hidden lg:flex w-full lg:w-[30%] flex-col gap-2.5 flex-shrink-0';
+               document.getElementById('native-cbt-container').classList.remove('hidden');
                 } else {
                     // --- INISIALISASI NASKAH MODE PDF (MENDUKUNG SKOR PARSIAL) ---
                     soalList = (innerObj.soal || []).map((s, idx) => ({
@@ -1672,13 +1679,15 @@ async function fetchLoginMultiUjian(username, password) {
                     pdfDoc = await pdfjsLib.getDocument({ data: uint8Array }).promise;
 
                     document.getElementById('pdf-page-controls').classList.remove('hidden');
-					pdfZoomScale = 1.0;
-                  savedPdfZoomState = {};
-                  lastRenderedPdfKey = '';
-                  lastPdfQuestionIndex = -1;
-                  document.getElementById('pdf-zoom-toolbar').classList.remove('hidden');
+                    document.getElementById('pdf-lock-zoom-wrap').classList.remove('hidden');
+                    document.getElementById('poin-indicator').classList.add('hidden');
+                    pdfZoomScale = 1.0;
+                    savedPdfZoomState = {};
+                    lastRenderedPdfKey = '';
+                    lastPdfQuestionIndex = -1;
                     document.getElementById('pdf-canvas-container').classList.remove('hidden');
                     document.getElementById('right-answer-card').classList.remove('hidden');
+                    document.getElementById('ujian-right-col').className = 'w-full lg:w-[30%] flex flex-col gap-2.5 flex-shrink-0';
                     document.getElementById('native-cbt-container').classList.add('hidden');
                 }
 
@@ -1701,7 +1710,7 @@ async function fetchLoginMultiUjian(username, password) {
                 showScreen('screen-ujian');
                 startTimer();
                 renderSoal();
-
+aktifkanWakeLock();
                 if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});
             } catch (e) {
                 alert("Terjadi kesalahan saat memuat naskah soal: " + e.message);
@@ -2663,6 +2672,7 @@ async function fetchLoginMultiUjian(username, password) {
                 isUjianActive = false;
                 isSubmitting = false;
                 clearInterval(timerInterval);
+				lepaskanWakeLock();
                 soalList.forEach(s => localStorage.removeItem(`examcbt_${studentData.token}_${studentData.nama}_${s.id_asli}`));
 				const lblSelesai = document.getElementById('lbl-ujian-selesai');
                 lblSelesai.innerText = isEn ? '✅ Exam Completed!' : '✅ Ujian Selesai!';
@@ -2780,7 +2790,7 @@ async function fetchLoginMultiUjian(username, password) {
 
             const durasiDetik = Math.max(1, Math.floor((Date.now() - waktuMulaiMillis) / 1000));
             document.getElementById('gform-iframe').src = 'about:blank';
-			setModeKetikGForm(false);
+			lepaskanWakeLock();
             if (isLoginMode && idPesertaLogin) {
                 await updateStatusPesertaServer(idPesertaLogin, 'Selesai', pelanggaranCount, alasanKumpul);
             }
@@ -2885,35 +2895,81 @@ async function fetchLoginMultiUjian(username, password) {
 
         if ('getBattery' in navigator) {
             navigator.getBattery().then(bat => {
-                const updateBat = () => document.getElementById('battery-status').innerText = `🔋 ${Math.round(bat.level * 100)}%`;
+                const updateBat = () => document.getElementById('battery-status').innerText = `🔋${Math.round(bat.level * 100)}%`;
                 updateBat();
                 bat.addEventListener('levelchange', updateBat);
             });
         }
         window.addEventListener('online', () => document.getElementById('network-status').innerText = '📶 Online');
         window.addEventListener('offline', () => document.getElementById('network-status').innerText = '📵 Offline');
-		
-		// =========================================================================
-        // PENYESUAIAN TINGGI LAYAR OTOMATIS SAAT KEYBOARD HP MUNCUL (FIX GFORM)
+
+        // =========================================================================
+        // PENYESUAIAN TINGGI LAYAR OTOMATIS SAAT KEYBOARD HP MUNCUL
         // =========================================================================
         let maxViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
         const isPerangkatSentuh = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-        let isGFormModeKetik = false;
+        let lastAppliedViewportH = 0;
+        let footerShowTimer = null;
+        let pdfZoomResizeTimer = null;
 
-        function setModeKetikGForm(aktif) {
-            isGFormModeKetik = !!aktif;
-            const btnKetik = document.getElementById('btn-mode-ketik-gform');
-            if (btnKetik) {
-                btnKetik.innerText = isGFormModeKetik
-                    ? '⬇️ Normal'
-                    : (isEn ? '⌨️ Lift Up' : '⌨️ Naikkan');
-                btnKetik.className = isGFormModeKetik
-                    ? 'lg:hidden bg-emerald-400 hover:bg-emerald-500 text-slate-900 text-[11px] font-black px-2.5 py-1 rounded-lg whitespace-nowrap shadow-sm'
-                    : 'lg:hidden bg-amber-400 hover:bg-amber-500 text-slate-900 text-[11px] font-black px-2.5 py-1 rounded-lg whitespace-nowrap shadow-sm';
+        function sesuaikanTinggiViewportKeyboard() {
+            const vv = window.visualViewport;
+            const tinggiLayar = Math.round(vv ? vv.height : window.innerHeight);
+
+            if (tinggiLayar > maxViewportHeight) {
+                maxViewportHeight = tinggiLayar;
             }
-            sesuaikanTinggiViewportKeyboard();
+
+            if (Math.abs(lastAppliedViewportH - tinggiLayar) > 2) {
+                lastAppliedViewportH = tinggiLayar;
+                requestAnimationFrame(() => {
+                    document.body.style.height = tinggiLayar + 'px';
+                    if (window.scrollY > 0) window.scrollTo(0, 0);
+                });
+            }
+
+            const keyboardTerbuka = isPerangkatSentuh && ((maxViewportHeight - tinggiLayar) > 140);
+            const isMobileLayout = window.innerWidth < 1024;
+            const gformFooter = document.getElementById('gform-footer-bar');
+            const ujianFooter = document.getElementById('ujian-nav-footer');
+
+            if (keyboardTerbuka) {
+                if (footerShowTimer) {
+                    clearTimeout(footerShowTimer);
+                    footerShowTimer = null;
+                }
+                if (gformFooter && isModeGForm) gformFooter.classList.add('hidden');
+                if (ujianFooter && isUjianActive && isMobileLayout) ujianFooter.classList.add('hidden');
+            } else {
+                if (footerShowTimer) clearTimeout(footerShowTimer);
+                footerShowTimer = setTimeout(() => {
+                    if (gformFooter) gformFooter.classList.remove('hidden');
+                    if (ujianFooter) ujianFooter.classList.remove('hidden');
+                    footerShowTimer = null;
+                }, 150);
+            }
+
+            if (!isModeCbt && !isModeGForm && isUjianActive && pdfDoc) {
+                if (pdfZoomResizeTimer) clearTimeout(pdfZoomResizeTimer);
+                pdfZoomResizeTimer = setTimeout(() => {
+                    terapkanPdfZoom();
+                }, 120);
+            }
         }
 
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', sesuaikanTinggiViewportKeyboard);
+            window.visualViewport.addEventListener('scroll', () => {
+                if (window.scrollY > 0) window.scrollTo(0, 0);
+            });
+            window.addEventListener('orientationchange', () => {
+                setTimeout(() => {
+                    maxViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+                    sesuaikanTinggiViewportKeyboard();
+                }, 350);
+            });
+            sesuaikanTinggiViewportKeyboard();
+        }
         function toggleModeKetikGForm() {
             setModeKetikGForm(!isGFormModeKetik);
         }
